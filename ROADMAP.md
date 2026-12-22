@@ -9,6 +9,14 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
+## `v0.1.1` — Layouts, Resizing, Swap & Subtitles (Shipped)
+- [x] Asymmetric focus layouts (`1 large + 2 small` and `1 large + 3 small`, auto-adapting on portrait/landscape rotation)
+- [x] Draggable split dividers for custom proportions (e.g. `70/30`) with double-tap reset
+- [x] Zero-reload slot swap via top-bar `⇄` button or long-press
+- [x] Per-slot subtitle support (embedded container tracks + external `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` via SAF)
+
+---
+
 ## `v0.1.0` — Initial Release (Shipped)
 - [x] Symmetric split layouts: `1`, `2` (vertical/horizontal), `3` (vertical/horizontal), and `4` (2×2)
 - [x] Automatic orientation adaptation and manual flip for `2` and `3` layouts
@@ -26,9 +34,6 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 Priorities for upcoming releases are selected from this backlog and scheduled via GitHub Milestones.
 
 ### Layout & Canvas
-- [ ] Asymmetric focus layouts (`1 large + 2 small`, `1 large + 3 small`)
-- [ ] Draggable split dividers for custom proportions (e.g. 70/30)
-- [ ] Drag-and-drop or one-tap slot swap
 - [ ] Per-slot pinch-to-zoom and pan
 - [ ] Per-slot 90° rotation and horizontal/vertical mirror flip
 - [ ] 6-slot / 9-slot (3×3) grid for tablets and high-end devices
@@ -54,7 +59,6 @@ Priorities for upcoming releases are selected from this backlog and scheduled vi
 - [ ] Resume last playback position per video
 
 ### Subtitles, Tools & Diagnostics
-- [ ] Per-slot subtitle support (embedded / external `.srt` & `.ass`)
 - [ ] Single-slot or full-grid frame snapshot export
 - [ ] Optional per-slot brightness and visual adjustments
 - [ ] Optional background audio playback toggle

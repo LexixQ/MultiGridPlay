@@ -9,6 +9,14 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 ---
 
+## `v0.1.1` — Odaklı Düzenler, Sürükleme, Takas ve Altyazı (Yayınlandı)
+- [x] Asimetrik odaklı düzenler (`1 büyük + 2 küçük` ve `1 büyük + 3 küçük`, ekran döndürmeye otomatik uyumlu)
+- [x] Özel oranlar için sürüklenebilir bölme ayırıcıları (ör. `%70 / %30`) ve çift dokunmayla sıfırlama
+- [x] Üst çubuk `⇄` tuşu veya uzun basmayla kesintisiz bölme yer değiştirme (Swap)
+- [x] Bölme başına bağımsız altyazı desteği (gömülü izler + SAF üzerinden harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml`)
+
+---
+
 ## `v0.1.0` — İlk Yayın (Yayınlandı)
 - [x] Simetrik bölme düzenleri: `1`, `2` (üst-alt / yan-yana), `3` (üst-alt / yan-yana) ve `4` (2×2)
 - [x] `2` ve `3` bölmeli modlarda ekran döndürmeye otomatik uyum ve elle yön çevirme
@@ -26,9 +34,6 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 Sonraki sürümlerde eklenecek öncelikler bu listeden seçilip GitHub Milestones ile planlanacaktır.
 
 ### Ekran Düzeni ve Görüntü
-- [ ] Asimetrik odaklı düzenler (`1 büyük + 2 küçük`, `1 büyük + 3 küçük`)
-- [ ] Özel oranlar için sürüklenebilir bölme ayırıcıları (ör. %70 / %30)
-- [ ] Sürükle-bırak veya tek tık bölme yer değiştirme (Swap)
 - [ ] Bölme başına parmakla yakınlaştırma ve kaydırma (Pinch-to-Zoom & Pan)
 - [ ] Bölme başına 90° döndürme ve yatay/dikey ayna çevirme
 - [ ] Tablet ve yüksek performanslı cihazlar için 6'lı / 9'lu (3×3) ızgara
@@ -54,7 +59,6 @@ Sonraki sürümlerde eklenecek öncelikler bu listeden seçilip GitHub Milestone
 - [ ] Video başına kalınan yerden devam etme
 
 ### Altyazı, Araçlar ve Tanılama
-- [ ] Bölme başına altyazı desteği (gömülü / harici `.srt` ve `.ass`)
 - [ ] Tek bölme veya tüm ızgara için anlık kare görüntüsü (Snapshot) kaydetme
 - [ ] İsteğe bağlı bölme parlaklık / görsel ayar
 - [ ] İsteğe bağlı arka planda ses oynatma anahtarı

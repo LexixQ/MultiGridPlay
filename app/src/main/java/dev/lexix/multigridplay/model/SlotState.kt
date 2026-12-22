@@ -12,10 +12,17 @@ data class SlotState(
     val speed: Float = 1.0f,
     val isZoomFill: Boolean = false,
     val controlsVisible: Boolean = false,
+    val externalSubtitleUri: String? = null,
+    val externalSubtitleName: String = "",
+    val subtitlesEnabled: Boolean = false,
+    val hasEmbeddedSubtitles: Boolean = false,
     val errorMessage: String? = null
 ) {
     val hasMedia: Boolean
         get() = !uriString.isNullOrBlank()
+
+    val hasExternalSubtitle: Boolean
+        get() = !externalSubtitleUri.isNullOrBlank()
 
     val effectiveVolume: Float
         get() = if (isMuted) 0f else volume.coerceIn(0f, 1f)

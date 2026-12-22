@@ -6,22 +6,54 @@ enum class LayoutMode(val visibleCount: Int) {
     DUAL_HORIZONTAL(2),
     TRIPLE_VERTICAL(3),
     TRIPLE_HORIZONTAL(3),
-    QUAD(4);
+    TRIPLE_FOCUS_TOP(3),
+    TRIPLE_FOCUS_LEFT(3),
+    QUAD(4),
+    QUAD_FOCUS_TOP(4),
+    QUAD_FOCUS_LEFT(4);
 
     val isDual: Boolean
         get() = this == DUAL_VERTICAL || this == DUAL_HORIZONTAL
 
     val isTriple: Boolean
-        get() = this == TRIPLE_VERTICAL || this == TRIPLE_HORIZONTAL
+        get() = this == TRIPLE_VERTICAL ||
+            this == TRIPLE_HORIZONTAL ||
+            this == TRIPLE_FOCUS_TOP ||
+            this == TRIPLE_FOCUS_LEFT
 
-    val isFlippable: Boolean
-        get() = isDual || isTriple
+    val isQuad: Boolean
+        get() = this == QUAD || this == QUAD_FOCUS_TOP || this == QUAD_FOCUS_LEFT
 
-    fun flippedOrientation(): LayoutMode = when (this) {
+    val hasVariants: Boolean
+        get() = this != SINGLE
+
+    val isAsymmetricFocus: Boolean
+        get() = this == TRIPLE_FOCUS_TOP ||
+            this == TRIPLE_FOCUS_LEFT ||
+            this == QUAD_FOCUS_TOP ||
+            this == QUAD_FOCUS_LEFT
+
+    fun nextVariant(preferHorizontal: Boolean): LayoutMode = when (this) {
         DUAL_VERTICAL -> DUAL_HORIZONTAL
         DUAL_HORIZONTAL -> DUAL_VERTICAL
-        TRIPLE_VERTICAL -> TRIPLE_HORIZONTAL
-        TRIPLE_HORIZONTAL -> TRIPLE_VERTICAL
-        else -> this
+
+        TRIPLE_HORIZONTAL -> TRIPLE_FOCUS_LEFT
+        TRIPLE_FOCUS_LEFT -> TRIPLE_FOCUS_TOP
+        TRIPLE_FOCUS_TOP -> TRIPLE_VERTICAL
+        TRIPLE_VERTICAL -> if (preferHorizontal) TRIPLE_HORIZONTAL else TRIPLE_FOCUS_TOP
+
+        QUAD -> if (preferHorizontal) QUAD_FOCUS_LEFT else QUAD_FOCUS_TOP
+        QUAD_FOCUS_TOP -> QUAD_FOCUS_LEFT
+        QUAD_FOCUS_LEFT -> QUAD
+
+        SINGLE -> SINGLE
+    }
+
+    fun adaptedForOrientation(isLandscape: Boolean): LayoutMode = when (this) {
+        DUAL_VERTICAL, DUAL_HORIZONTAL -> if (isLandscape) DUAL_HORIZONTAL else DUAL_VERTICAL
+        TRIPLE_VERTICAL, TRIPLE_HORIZONTAL -> if (isLandscape) TRIPLE_HORIZONTAL else TRIPLE_VERTICAL
+        TRIPLE_FOCUS_TOP, TRIPLE_FOCUS_LEFT -> if (isLandscape) TRIPLE_FOCUS_LEFT else TRIPLE_FOCUS_TOP
+        QUAD_FOCUS_TOP, QUAD_FOCUS_LEFT -> if (isLandscape) QUAD_FOCUS_LEFT else QUAD_FOCUS_TOP
+        SINGLE, QUAD -> this
     }
 }

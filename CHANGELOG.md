@@ -7,6 +7,15 @@ All notable changes to **MultiGridPlay** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-22
+
+### Added
+- **Asymmetric focus layouts:** `1 large + 2 small` (`TRIPLE_FOCUS_TOP` / `TRIPLE_FOCUS_LEFT`) and `1 large + 3 small` (`QUAD_FOCUS_TOP` / `QUAD_FOCUS_LEFT`) accessible via the layout variant button, with automatic portrait/landscape adaptation.
+- **Draggable split dividers:** Live touch-draggable divider handles across all 2-, 3-, and 4-slot layouts with safe ratio clamping and double-tap reset to default proportions.
+- **Zero-reload slot swap:** Swap any two slots via the per-slot `⇄` control or long-press; transfers active `ExoPlayer` instances between `PlayerView`s without pausing, reloading, or losing playback position/audio/subtitle state.
+- **Per-slot subtitles (`CC`):** Select embedded subtitle tracks or load external `.srt`, `.ass`, `.ssa`, `.vtt`, and `.ttml` files independently per slot via Android's document picker while preserving current playback position.
+- Unit tests expanded to 13 cases covering asymmetric cycling, divider ratio clamping/reset, slot swapping, and subtitle MIME resolution.
+
 ## [0.1.0] - 2026-12-22
 
 ### Added

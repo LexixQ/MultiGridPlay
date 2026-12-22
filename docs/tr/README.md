@@ -24,22 +24,25 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 
 ---
 
-## Özellikler (`v0.1.0`)
+## Özellikler (`v0.1.1`)
 
-- **Esnek Bölme Düzenleri (`1` / `2` / `3` / `4`):**
+- **Esnek ve Asimetrik Bölme Düzenleri (`1` / `2` / `3` / `4`):**
   - `1` — Tek tam ekran bölme
-  - `2` — İkili bölme (dikeyde üst-alt, yatayda yan-yana + elle yön çevirme)
-  - `3` — Üçlü bölme (dikeyde 3 eşit satır, yatayda 3 eşit yan-yana sütun + elle yön çevirme)
-  - `4` — 2×2 dörtlü ızgara
+  - `2` — İkili bölme (üst-alt veya yan-yana)
+  - `3` — Üçlü eşit bölme **veya** asimetrik **1 büyük + 2 küçük** odaklı düzen
+  - `4` — 2×2 dörtlü ızgara **veya** asimetrik **1 büyük + 3 küçük** odaklı düzen
+  - Dikey/yatay döndürmeye otomatik uyum ve tek tık düzen stili geçişi.
+- **Sürüklenebilir Bölme Ayırıcıları:** Herhangi bir bölme tutamacını parmağınızla sürükleyerek canlı oran ayarlayın (ör. `%70 / %30`); çift dokunarak varsayılan orana sıfırlayın.
+- **Kesintisiz Bölme Yer Değiştirme (Swap):** Üst kontroldeki `⇄` tuşuna basıp veya bir bölmeye uzun basıp hedef bölmeye dokunarak videoları duraklatmadan ve baştan başlatmadan anında takas edin.
 - **Kesintisiz Düzen ve Ekran Döndürme:** Dört bölme aynı `ConstraintLayout` (`TextureView` tabanlı `PlayerView`) içinde kalıcı durur; düzen değiştirirken veya telefonu çevirirken videolar yeniden yüklenip kesilmez.
 - **Bölme Başına Bağımsız Kontroller (videoya dokunarak aç/kapat):**
   - Oynat / Duraklat ve zaman çubuğu
   - Bağımsız ses sürgüsü (`%0`–`%100`) ve eski ses seviyesini hatırlayan Sessiz (Mute) tuşu
+  - **Bölme başına altyazı (`CC`):** gömülü altyazı izlerini seçme veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyalarını kaldığı saniyeyi kaybetmeden yükleme
   - Döngü (Loop) tuşu (kesintisiz oynatma için varsayılan açık)
   - Oynatma hızı (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
   - En-boy modu (`Sığdır` / `Doldur`)
-  - Tek ekrana büyütme (Solo — herhangi bir bölmeyi tam ekrana açıp tek tıkla ızgaraya dönme)
-  - Videoyu değiştirme veya kapatma
+  - Bölme yer değiştirme (`⇄`), tek ekrana büyütme (Solo), değiştirme veya kapatma
 - **Üst Kontrol Çubuğu:** Çoklu video seçici (2, 3 veya 4 video seçildiğinde düzeni otomatik genişletir), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), Tam Ekran (Immersive) modu ve uygulama içi gizlilik özeti.
 - **Kod Çözücü Yedeği:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` sayesinde eşzamanlı yüksek çözünürlüklü videolarda donanım kod çözücü limiti dolsa bile otomatik yazılım kod çözücüye geçer.
 - **Otomatik Dil Desteği:** Telefon diline göre İngilizce (varsayılan) ve Türkçe (`tr`).

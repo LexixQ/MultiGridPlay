@@ -7,6 +7,15 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
 
+## [0.1.1] - 2026-12-22
+
+### Eklenenler
+- **Asimetrik odaklı düzenler:** Düzen değiştirme tuşuyla erişilen, ekran döndürmeye otomatik uyumlu `1 büyük + 2 küçük` ve `1 büyük + 3 küçük` düzenleri.
+- **Sürüklenebilir bölme ayırıcıları:** Tüm 2, 3 ve 4 bölmeli düzenlerde güvenli oran sınırlamalı canlı sürükleme ve çift dokunmayla varsayılan orana sıfırlama.
+- **Kesintisiz bölme yer değiştirme (Swap):** Bölme üstündeki `⇄` tuşu veya uzun basmayla iki bölme arasında anlık takas; aktif `ExoPlayer` örnekleri duraklamadan ve kalınan saniye/ses/altyazı kaybolmadan yer değiştirir.
+- **Bölme başına bağımsız altyazı (`CC`):** Her bölme için gömülü altyazı izlerini seçme veya Android dosya seçicisi üzerinden harici `.srt`, `.ass`, `.ssa`, `.vtt` ve `.ttml` dosyalarını kaldığı saniyeyi kaybetmeden yükleme.
+- Birim testleri asimetrik düzen geçişleri, ayırıcı sınırlama/sıfırlama, takas ve altyazı MIME çözümlemesini kapsayacak şekilde 13 teste çıkarıldı.
+
 ## [0.1.0] - 2026-12-22
 
 ### Eklenenler

@@ -5,13 +5,18 @@ import java.util.Locale
 data class MultiPlayerState(
     val layoutMode: LayoutMode = LayoutMode.DUAL_VERTICAL,
     val soloSlotIndex: Int? = null,
+    val swapSourceSlotIndex: Int? = null,
     val isImmersive: Boolean = false,
+    val splitRatios: SplitRatios = SplitRatios(),
     val slots: List<SlotState> = List(MAX_SLOTS) { SlotState(index = it) }
 ) {
     init {
         require(slots.size == MAX_SLOTS) { "slots size must be $MAX_SLOTS" }
         require(soloSlotIndex == null || soloSlotIndex in 0 until MAX_SLOTS) {
             "soloSlotIndex out of bounds: $soloSlotIndex"
+        }
+        require(swapSourceSlotIndex == null || swapSourceSlotIndex in 0 until MAX_SLOTS) {
+            "swapSourceSlotIndex out of bounds: $swapSourceSlotIndex"
         }
     }
 
@@ -34,19 +39,69 @@ data class MultiPlayerState(
     }
 
     fun withLayoutMode(mode: LayoutMode): MultiPlayerState {
-        val next = copy(layoutMode = mode, soloSlotIndex = null)
+        val next = copy(layoutMode = mode, soloSlotIndex = null, swapSourceSlotIndex = null)
         return next.pauseHiddenSlots()
     }
 
-    fun flipOrientation(): MultiPlayerState {
-        if (!layoutMode.isFlippable) return this
-        return copy(layoutMode = layoutMode.flippedOrientation(), soloSlotIndex = null)
+    fun cycleLayoutVariant(preferHorizontal: Boolean = false): MultiPlayerState {
+        if (!layoutMode.hasVariants) return this
+        return copy(
+            layoutMode = layoutMode.nextVariant(preferHorizontal),
+            soloSlotIndex = null,
+            swapSourceSlotIndex = null
+        ).pauseHiddenSlots()
+    }
+
+    fun adaptOrientation(isLandscape: Boolean): MultiPlayerState {
+        if (soloSlotIndex != null) return this
+        val adapted = layoutMode.adaptedForOrientation(isLandscape)
+        return if (adapted == layoutMode) this else withLayoutMode(adapted)
+    }
+
+    fun withSplitRatios(ratios: SplitRatios): MultiPlayerState {
+        return copy(splitRatios = ratios)
+    }
+
+    fun resetSplitRatiosForCurrentMode(): MultiPlayerState {
+        return copy(splitRatios = splitRatios.resetForMode(layoutMode))
+    }
+
+    fun startSwap(slotIndex: Int): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS || soloSlotIndex != null || layoutMode == LayoutMode.SINGLE) {
+            return this
+        }
+        val nextSource = if (swapSourceSlotIndex == slotIndex) null else slotIndex
+        return copy(
+            swapSourceSlotIndex = nextSource,
+            slots = slots.map { it.copy(controlsVisible = false) }
+        )
+    }
+
+    fun cancelSwap(): MultiPlayerState {
+        if (swapSourceSlotIndex == null) return this
+        return copy(swapSourceSlotIndex = null)
+    }
+
+    fun swapSlots(firstIndex: Int, secondIndex: Int): MultiPlayerState {
+        if (firstIndex !in 0 until MAX_SLOTS || secondIndex !in 0 until MAX_SLOTS) return this
+        if (firstIndex == secondIndex) return copy(swapSourceSlotIndex = null)
+
+        val updated = slots.toMutableList()
+        val first = updated[firstIndex]
+        val second = updated[secondIndex]
+        updated[firstIndex] = second.copy(index = firstIndex, controlsVisible = false)
+        updated[secondIndex] = first.copy(index = secondIndex, controlsVisible = false)
+
+        return copy(
+            swapSourceSlotIndex = null,
+            slots = updated.toList()
+        ).pauseHiddenSlots()
     }
 
     fun toggleSolo(slotIndex: Int): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
         val nextSolo = if (soloSlotIndex == slotIndex) null else slotIndex
-        return copy(soloSlotIndex = nextSolo).pauseHiddenSlots()
+        return copy(soloSlotIndex = nextSolo, swapSourceSlotIndex = null).pauseHiddenSlots()
     }
 
     fun exitSolo(): MultiPlayerState {
@@ -66,6 +121,10 @@ data class MultiPlayerState(
                 displayName = displayName.ifBlank { "Video ${slotIndex + 1}" },
                 isPlaying = true,
                 controlsVisible = false,
+                externalSubtitleUri = null,
+                externalSubtitleName = "",
+                subtitlesEnabled = false,
+                hasEmbeddedSubtitles = false,
                 errorMessage = null
             )
         }
@@ -79,15 +138,16 @@ data class MultiPlayerState(
         if (valid.isEmpty()) return this
 
         val targetMode = when {
-            valid.size >= 4 -> LayoutMode.QUAD
-            valid.size == 3 ->
+            valid.size >= 4 -> if (layoutMode.isQuad) layoutMode else LayoutMode.QUAD
+            valid.size == 3 -> if (layoutMode.isTriple) layoutMode else {
                 if (preferHorizontal) LayoutMode.TRIPLE_HORIZONTAL else LayoutMode.TRIPLE_VERTICAL
+            }
             valid.size == 2 && layoutMode == LayoutMode.SINGLE ->
                 if (preferHorizontal) LayoutMode.DUAL_HORIZONTAL else LayoutMode.DUAL_VERTICAL
             else -> layoutMode
         }
 
-        var next = copy(layoutMode = targetMode, soloSlotIndex = null)
+        var next = copy(layoutMode = targetMode, soloSlotIndex = null, swapSourceSlotIndex = null)
         val visible = next.visibleSlotIndices()
         val emptyVisible = visible.filter { !next.slots[it].hasMedia }
         val targetIndices = if (emptyVisible.size >= valid.size) {
@@ -107,7 +167,8 @@ data class MultiPlayerState(
     fun clearSlot(slotIndex: Int): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
         val nextSolo = if (soloSlotIndex == slotIndex) null else soloSlotIndex
-        return copy(soloSlotIndex = nextSolo).updateSlot(slotIndex) {
+        val nextSwap = if (swapSourceSlotIndex == slotIndex) null else swapSourceSlotIndex
+        return copy(soloSlotIndex = nextSolo, swapSourceSlotIndex = nextSwap).updateSlot(slotIndex) {
             SlotState(index = slotIndex)
         }
     }
@@ -183,17 +244,39 @@ data class MultiPlayerState(
         }
     }
 
+    fun setExternalSubtitle(slotIndex: Int, uriString: String, displayName: String): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS || uriString.isBlank()) return this
+        return updateSlot(slotIndex) { slot ->
+            if (!slot.hasMedia) {
+                slot
+            } else {
+                slot.copy(
+                    externalSubtitleUri = uriString,
+                    externalSubtitleName = displayName.ifBlank { "Subtitle" },
+                    subtitlesEnabled = true
+                )
+            }
+        }
+    }
+
+    fun setSubtitlesEnabled(slotIndex: Int, enabled: Boolean): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS) return this
+        return updateSlot(slotIndex) { slot ->
+            if (!slot.hasMedia) slot else slot.copy(subtitlesEnabled = enabled)
+        }
+    }
+
+    fun setHasEmbeddedSubtitles(slotIndex: Int, hasEmbedded: Boolean): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS) return this
+        return updateSlot(slotIndex) { slot ->
+            if (!slot.hasMedia) slot else slot.copy(hasEmbeddedSubtitles = hasEmbedded)
+        }
+    }
+
     fun toggleControls(slotIndex: Int): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
         return updateSlot(slotIndex) { slot ->
             if (!slot.hasMedia) slot else slot.copy(controlsVisible = !slot.controlsVisible)
-        }
-    }
-
-    fun setControlsVisible(slotIndex: Int, visible: Boolean): MultiPlayerState {
-        if (slotIndex !in 0 until MAX_SLOTS) return this
-        return updateSlot(slotIndex) { slot ->
-            if (!slot.hasMedia) slot else slot.copy(controlsVisible = visible)
         }
     }
 

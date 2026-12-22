@@ -11,12 +11,12 @@
     <string name="play_all_desc">Play all visible videos</string>
     <string name="pause_all_desc">Pause all visible videos</string>
     <string name="sync_all_desc">Restart all from 00:00</string>
-    <string name="flip_layout_desc">Flip vertical / horizontal split</string>
+    <string name="flip_layout_desc">Switch layout style (split / focus)</string>
     <string name="immersive_desc">Fullscreen mode</string>
     <string name="privacy_desc">Privacy information</string>
     <string name="show_controls_bar">Show Bar</string>
-    <string name="privacy_title">100% Offline &amp; Zero Invasive Permissions</string>
-    <string name="privacy_body">MultiGridPlay does not request Internet, Camera, Microphone, or broad Gallery permissions.\n\n• Internet (INTERNET): Absent — zero data can ever leave your device.\n• Camera / Microphone: Absent.\n• Gallery Scan: Absent — read-only access is granted solely to files you explicitly pick via the Android system picker.\n• Audio Focus: Disabled — up to 4 videos play simultaneously with mixed audio without pausing each other.</string>
+    <string name="privacy_title">100% Offline &amp; Minimal Permissions</string>
+    <string name="privacy_body">MultiGridPlay runs completely offline without network permissions or broad gallery access.\n\n• Network (INTERNET): Absent — zero data can leave your device.\n• File Access: Read-only access is granted solely to files you pick through Android\'s system document picker.\n• Audio Focus: Disabled — up to 4 videos play simultaneously with mixed audio without pausing each other.</string>
     <string name="ok">OK</string>
     <string name="error_playback_prefix">Playback failed: %1$s</string>
     <string name="error_unknown">Unknown playback error</string>
@@ -24,9 +24,19 @@
     <string name="mute_toggle_desc">Toggle mute</string>
     <string name="play_pause_desc">Play / pause</string>
     <string name="solo_desc">Maximize / restore slot</string>
+    <string name="swap_desc">Swap slot position</string>
+    <string name="subtitles_desc">Subtitles</string>
     <string name="replace_desc">Replace video</string>
     <string name="clear_desc">Close video</string>
     <string name="loop_desc">Toggle loop</string>
     <string name="resize_desc">Toggle fit / fill</string>
     <string name="exit_solo">Back to Grid</string>
+    <string name="swap_banner_text">Tap another slot to swap • Tap here to cancel</string>
+    <string name="subtitles_dialog_title">Subtitles — Slot %1$d</string>
+    <string name="subtitles_off">Off</string>
+    <string name="subtitles_external_format">External: %1$s</string>
+    <string name="subtitles_embedded_format">Embedded: %1$s</string>
+    <string name="subtitles_track_fallback">Track %1$d</string>
+    <string name="subtitles_load_external">+ Load subtitle file (.srt / .ass / .vtt)</string>
+    <string name="divider_drag_desc">Drag to resize split</string>
 </resources>

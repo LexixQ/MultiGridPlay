@@ -24,22 +24,25 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 
 ---
 
-## Features (`v0.1.0`)
+## Features (`v0.1.1`)
 
-- **Flexible Layouts (`1` / `2` / `3` / `4`):**
+- **Flexible & Asymmetric Layouts (`1` / `2` / `3` / `4`):**
   - `1` — Single fullscreen slot
-  - `2` — Dual split (top/bottom in portrait, side-by-side in landscape, plus manual flip)
-  - `3` — Triple split (3 equal rows in portrait, 3 equal columns in landscape, plus manual flip)
-  - `4` — 2×2 quad grid
+  - `2` — Dual split (top/bottom or side-by-side)
+  - `3` — Triple equal split **or** asymmetric **1 large + 2 small** focus layout
+  - `4` — 2×2 quad grid **or** asymmetric **1 large + 3 small** focus layout
+  - Auto-adapts on portrait/landscape rotation, with one-tap layout style cycling.
+- **Draggable Split Dividers:** Drag any split handle in real time to customize pane ratios (e.g. `70/30`), and double-tap a handle to reset to default proportions.
+- **Zero-Reload Slot Swap:** Tap `⇄` in any slot's top bar or long-press any slot, then tap another slot to swap positions instantly without pausing or restarting playback.
 - **Seamless Layout & Rotation Changes:** All 4 slots stay mounted in a single `ConstraintLayout` (`TextureView`-backed `PlayerView`), so switching layouts or rotating the phone never reloads or interrupts active playback.
 - **Independent Per-Slot Controls (tap any video to toggle):**
   - Play / Pause and timeline seekbar
   - Independent volume slider (`0%`–`100%`) and Mute toggle with volume memory
+  - **Per-slot subtitles (`CC`):** select embedded subtitle tracks or load external `.srt`, `.ass`, `.ssa`, `.vtt`, or `.ttml` files independently without resetting playback position
   - Loop toggle (enabled by default for continuous playback)
   - Playback speed (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
   - Aspect mode toggle (`Fit` / `Crop Fill`)
-  - Solo maximize (expand any slot to fullscreen and return to your grid with one tap)
-  - Replace or clear video
+  - Swap slot position (`⇄`), Solo maximize, replace, or clear video
 - **Global Top Bar:** Multi-video picker (automatically expands layout when selecting 2, 3, or 4 clips), Play All, Pause All, Restart All (`00:00`), Immersive Fullscreen mode, and an in-app privacy summary.
 - **Decoder Fallback:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` falls back to software decoding automatically if concurrent high-resolution streams exceed device hardware codec limits.
 - **Automatic Localization:** English (default) and Turkish (`tr`) based on system language.

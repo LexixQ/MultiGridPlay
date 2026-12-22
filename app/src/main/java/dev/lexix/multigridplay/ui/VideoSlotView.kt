@@ -2,6 +2,7 @@ package dev.lexix.multigridplay.ui
 
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Color
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
@@ -11,6 +12,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.databinding.ViewVideoSlotBinding
@@ -31,9 +33,12 @@ class VideoSlotView @JvmOverloads constructor(
         fun onSeekTo(slotIndex: Int, positionMs: Long)
         fun onVolumeChanged(slotIndex: Int, volume: Float)
         fun onToggleMute(slotIndex: Int)
+        fun onOpenSubtitles(slotIndex: Int)
         fun onToggleLoop(slotIndex: Int)
         fun onCycleSpeed(slotIndex: Int)
         fun onToggleResize(slotIndex: Int)
+        fun onStartSwap(slotIndex: Int)
+        fun onSwapTargetTapped(slotIndex: Int)
         fun onToggleSolo(slotIndex: Int)
         fun onClearSlot(slotIndex: Int)
     }
@@ -46,12 +51,14 @@ class VideoSlotView @JvmOverloads constructor(
     private var isUserSeekingPosition: Boolean = false
     private var isUpdatingVolumeProgrammatically: Boolean = false
     private var currentDurationMs: Long = 0L
+    private var isInSwapMode: Boolean = false
 
     val playerView: PlayerView
         get() = binding.playerView
 
     init {
         setBackgroundResource(R.drawable.bg_slot_border)
+        styleSubtitleView()
         setupListeners()
     }
 
@@ -61,11 +68,20 @@ class VideoSlotView @JvmOverloads constructor(
         binding.txtSlotLabel.text = context.getString(R.string.slot_label_format, index + 1)
     }
 
-    fun render(state: SlotState, isSoloMode: Boolean) {
+    fun render(state: SlotState, isSoloMode: Boolean, swapSourceSlotIndex: Int?) {
+        isInSwapMode = swapSourceSlotIndex != null
+        val borderRes = when {
+            swapSourceSlotIndex == slotIndex -> R.drawable.bg_slot_swap_source
+            swapSourceSlotIndex != null -> R.drawable.bg_slot_swap_target
+            else -> R.drawable.bg_slot_border
+        }
+        setBackgroundResource(borderRes)
+
         val hasMedia = state.hasMedia
         binding.emptyState.visibility = if (hasMedia) View.GONE else View.VISIBLE
         binding.playerView.visibility = if (hasMedia) View.VISIBLE else View.INVISIBLE
-        binding.controlsOverlay.visibility = if (hasMedia && state.controlsVisible) View.VISIBLE else View.GONE
+        binding.controlsOverlay.visibility =
+            if (hasMedia && state.controlsVisible && !isInSwapMode) View.VISIBLE else View.GONE
 
         if (state.errorMessage != null) {
             binding.txtError.visibility = View.VISIBLE
@@ -77,6 +93,7 @@ class VideoSlotView @JvmOverloads constructor(
         if (!hasMedia) return
 
         binding.txtTitle.text = state.displayName
+        binding.btnSwap.visibility = if (isSoloMode) View.GONE else View.VISIBLE
         binding.playerView.resizeMode = if (state.isZoomFill) {
             AspectRatioFrameLayout.RESIZE_MODE_ZOOM
         } else {
@@ -102,6 +119,13 @@ class VideoSlotView @JvmOverloads constructor(
             binding.seekVolume.progress = volumePercent
             isUpdatingVolumeProgrammatically = false
         }
+
+        val subtitleColor = when {
+            state.subtitlesEnabled -> R.color.accent_red
+            state.hasExternalSubtitle || state.hasEmbeddedSubtitles -> R.color.text_primary
+            else -> R.color.text_secondary
+        }
+        tintIcon(binding.btnSubtitles, subtitleColor)
 
         tintIcon(
             binding.btnLoop,
@@ -143,19 +167,60 @@ class VideoSlotView @JvmOverloads constructor(
         )
     }
 
+    private fun styleSubtitleView() {
+        binding.playerView.subtitleView?.apply {
+            setApplyEmbeddedStyles(true)
+            setApplyEmbeddedFontSizes(false)
+            setFractionalTextSize(0.06f)
+            setStyle(
+                CaptionStyleCompat(
+                    Color.WHITE,
+                    Color.argb(170, 0, 0, 0),
+                    Color.TRANSPARENT,
+                    CaptionStyleCompat.EDGE_TYPE_OUTLINE,
+                    Color.BLACK,
+                    null
+                )
+            )
+        }
+    }
+
     private fun setupListeners() {
-        binding.btnPickEmpty.setOnClickListener {
-            callbacks?.onPickVideo(slotIndex)
+        val emptyClick = OnClickListener {
+            if (isInSwapMode) {
+                callbacks?.onSwapTargetTapped(slotIndex)
+            } else {
+                callbacks?.onPickVideo(slotIndex)
+            }
         }
-        binding.emptyState.setOnClickListener {
-            callbacks?.onPickVideo(slotIndex)
+        binding.btnPickEmpty.setOnClickListener(emptyClick)
+        binding.emptyState.setOnClickListener(emptyClick)
+
+        val videoSurfaceClick = OnClickListener {
+            if (isInSwapMode) {
+                callbacks?.onSwapTargetTapped(slotIndex)
+            } else {
+                callbacks?.onToggleControls(slotIndex)
+            }
         }
-        binding.playerView.setOnClickListener {
-            callbacks?.onToggleControls(slotIndex)
+        binding.playerView.setOnClickListener(videoSurfaceClick)
+        binding.controlsOverlay.setOnClickListener(videoSurfaceClick)
+        setOnClickListener {
+            if (isInSwapMode) {
+                callbacks?.onSwapTargetTapped(slotIndex)
+            }
         }
-        binding.controlsOverlay.setOnClickListener {
-            callbacks?.onToggleControls(slotIndex)
+
+        val longPressSwap = OnLongClickListener {
+            callbacks?.onStartSwap(slotIndex)
+            true
         }
+        setOnLongClickListener(longPressSwap)
+        binding.playerView.setOnLongClickListener(longPressSwap)
+        binding.controlsOverlay.setOnLongClickListener(longPressSwap)
+        binding.emptyState.setOnLongClickListener(longPressSwap)
+        binding.btnPickEmpty.setOnLongClickListener(longPressSwap)
+
         binding.overlayTop.setOnClickListener { /* consume click so controls stay visible */ }
         binding.overlayBottom.setOnClickListener { /* consume click so controls stay visible */ }
 
@@ -165,6 +230,9 @@ class VideoSlotView @JvmOverloads constructor(
         binding.btnMute.setOnClickListener {
             callbacks?.onToggleMute(slotIndex)
         }
+        binding.btnSubtitles.setOnClickListener {
+            callbacks?.onOpenSubtitles(slotIndex)
+        }
         binding.btnLoop.setOnClickListener {
             callbacks?.onToggleLoop(slotIndex)
         }
@@ -173,6 +241,9 @@ class VideoSlotView @JvmOverloads constructor(
         }
         binding.btnResize.setOnClickListener {
             callbacks?.onToggleResize(slotIndex)
+        }
+        binding.btnSwap.setOnClickListener {
+            callbacks?.onStartSwap(slotIndex)
         }
         binding.btnSolo.setOnClickListener {
             callbacks?.onToggleSolo(slotIndex)

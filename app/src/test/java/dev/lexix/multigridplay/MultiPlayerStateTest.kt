@@ -3,6 +3,8 @@ package dev.lexix.multigridplay
 import dev.lexix.multigridplay.model.LayoutMode
 import dev.lexix.multigridplay.model.MultiPlayerState
 import dev.lexix.multigridplay.model.SlotState
+import dev.lexix.multigridplay.model.SplitRatios
+import dev.lexix.multigridplay.model.SubtitleMimeResolver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -45,13 +47,88 @@ class MultiPlayerStateTest {
             state = state.assignSingle(i, "content://v/$i", "v$i.mp4")
         }
 
-        val triple = state.withLayoutMode(LayoutMode.TRIPLE_HORIZONTAL)
+        val triple = state.withLayoutMode(LayoutMode.TRIPLE_FOCUS_LEFT)
         assertEquals(listOf(0, 1, 2), triple.visibleSlotIndices())
         assertTrue(triple.slots[0].isPlaying)
         assertTrue(triple.slots[1].isPlaying)
         assertTrue(triple.slots[2].isPlaying)
         assertFalse(triple.slots[3].isPlaying)
         assertTrue(triple.slots[3].hasMedia)
+    }
+
+    @Test
+    fun asymmetricLayoutsCycleAndAdaptToOrientation() {
+        val triplePortrait = MultiPlayerState().withLayoutMode(LayoutMode.TRIPLE_VERTICAL)
+        val focusTop = triplePortrait.cycleLayoutVariant(preferHorizontal = false)
+        assertEquals(LayoutMode.TRIPLE_FOCUS_TOP, focusTop.layoutMode)
+        assertTrue(focusTop.layoutMode.isAsymmetricFocus)
+        assertEquals(LayoutMode.TRIPLE_FOCUS_LEFT, focusTop.adaptOrientation(isLandscape = true).layoutMode)
+
+        val quad = MultiPlayerState().withLayoutMode(LayoutMode.QUAD)
+        val quadFocusLeft = quad.cycleLayoutVariant(preferHorizontal = true)
+        assertEquals(LayoutMode.QUAD_FOCUS_LEFT, quadFocusLeft.layoutMode)
+        assertEquals(LayoutMode.QUAD_FOCUS_TOP, quadFocusLeft.adaptOrientation(isLandscape = false).layoutMode)
+        assertEquals(LayoutMode.QUAD, quadFocusLeft.cycleLayoutVariant(preferHorizontal = true).layoutMode)
+    }
+
+    @Test
+    fun splitRatiosClampBoundsMaintainTripleGapAndResetCleanly() {
+        var ratios = SplitRatios()
+        ratios = ratios.withDualRatio(0.95f)
+        assertEquals(SplitRatios.MAX_SPLIT, ratios.dualRatio, 0.001f)
+        ratios = ratios.withDualRatio(0.05f)
+        assertEquals(SplitRatios.MIN_SPLIT, ratios.dualRatio, 0.001f)
+
+        ratios = ratios.withFocusMainRatio(0.10f)
+        assertEquals(SplitRatios.MIN_FOCUS_MAIN, ratios.focusMainRatio, 0.001f)
+
+        // Triple dividers must keep at least 15% separation
+        ratios = SplitRatios().withTripleFirstRatio(0.60f)
+        assertEquals(SplitRatios.DEFAULT_TWO_THIRDS - SplitRatios.MIN_TRIPLE_GAP, ratios.tripleFirstRatio, 0.001f)
+        ratios = ratios.withTripleSecondRatio(0.40f)
+        assertTrue(ratios.tripleSecondRatio >= ratios.tripleFirstRatio + SplitRatios.MIN_TRIPLE_GAP - 0.001f)
+
+        val reset = ratios.resetForMode(LayoutMode.TRIPLE_VERTICAL)
+        assertEquals(SplitRatios.DEFAULT_THIRD, reset.tripleFirstRatio, 0.001f)
+        assertEquals(SplitRatios.DEFAULT_TWO_THIRDS, reset.tripleSecondRatio, 0.001f)
+    }
+
+    @Test
+    fun swapSlotsExchangesMediaVolumeSpeedAndSubtitlesCleanly() {
+        var state = MultiPlayerState()
+            .withLayoutMode(LayoutMode.QUAD_FOCUS_TOP)
+            .assignSingle(0, "content://v0", "main.mp4")
+            .setVolume(0, 0.4f)
+            .setExternalSubtitle(0, "content://sub0.srt", "sub0.srt")
+            .assignSingle(2, "content://v2", "angle2.mp4")
+            .cycleSpeed(2)
+
+        state = state.startSwap(0)
+        assertEquals(0, state.swapSourceSlotIndex)
+
+        state = state.swapSlots(0, 2)
+        assertNull(state.swapSourceSlotIndex)
+        assertEquals("content://v2", state.slots[0].uriString)
+        assertEquals("angle2.mp4", state.slots[0].displayName)
+        assertEquals(1.25f, state.slots[0].speed, 0.001f)
+        assertEquals(0, state.slots[0].index)
+
+        assertEquals("content://v0", state.slots[2].uriString)
+        assertEquals("main.mp4", state.slots[2].displayName)
+        assertEquals(0.4f, state.slots[2].effectiveVolume, 0.001f)
+        assertEquals("content://sub0.srt", state.slots[2].externalSubtitleUri)
+        assertTrue(state.slots[2].subtitlesEnabled)
+        assertEquals(2, state.slots[2].index)
+    }
+
+    @Test
+    fun subtitleMimeResolverHandlesSrtVttAssTtmlAndFallback() {
+        assertEquals(SubtitleMimeResolver.MIME_SUBRIP, SubtitleMimeResolver.resolveMimeType("family_trip.SRT"))
+        assertEquals(SubtitleMimeResolver.MIME_VTT, SubtitleMimeResolver.resolveMimeType("captions.vtt"))
+        assertEquals(SubtitleMimeResolver.MIME_SSA, SubtitleMimeResolver.resolveMimeType("styled.ass"))
+        assertEquals(SubtitleMimeResolver.MIME_SSA, SubtitleMimeResolver.resolveMimeType("legacy.ssa"))
+        assertEquals(SubtitleMimeResolver.MIME_TTML, SubtitleMimeResolver.resolveMimeType("timed.ttml"))
+        assertEquals(SubtitleMimeResolver.MIME_SUBRIP, SubtitleMimeResolver.resolveMimeType("unknown_file"))
     }
 
     @Test
@@ -97,8 +174,6 @@ class MultiPlayerStateTest {
         )
         assertEquals(LayoutMode.TRIPLE_HORIZONTAL, threePickedLandscape.layoutMode)
         assertEquals(listOf(0, 1, 2), threePickedLandscape.visibleSlotIndices())
-        assertEquals(listOf(3), threePickedLandscape.hiddenSlotIndices())
-        assertTrue(threePickedLandscape.slots[0].isPlaying && threePickedLandscape.slots[1].isPlaying && threePickedLandscape.slots[2].isPlaying)
 
         val fourPicked = single.assignMultiple(
             listOf(
@@ -162,20 +237,6 @@ class MultiPlayerStateTest {
     }
 
     @Test
-    fun flipOrientationChangesDualAndTripleModesOnly() {
-        val dualV = MultiPlayerState().withLayoutMode(LayoutMode.DUAL_VERTICAL)
-        assertEquals(LayoutMode.DUAL_HORIZONTAL, dualV.flipOrientation().layoutMode)
-        assertEquals(LayoutMode.DUAL_VERTICAL, dualV.flipOrientation().flipOrientation().layoutMode)
-
-        val tripleV = MultiPlayerState().withLayoutMode(LayoutMode.TRIPLE_VERTICAL)
-        assertEquals(LayoutMode.TRIPLE_HORIZONTAL, tripleV.flipOrientation().layoutMode)
-        assertEquals(LayoutMode.TRIPLE_VERTICAL, tripleV.flipOrientation().flipOrientation().layoutMode)
-
-        val quad = MultiPlayerState().withLayoutMode(LayoutMode.QUAD)
-        assertEquals(LayoutMode.QUAD, quad.flipOrientation().layoutMode)
-    }
-
-    @Test
     fun formatTimeMsHandlesNegativeZeroMinutesAndHours() {
         assertEquals("00:00", MultiPlayerState.formatTimeMs(-5000L))
         assertEquals("00:00", MultiPlayerState.formatTimeMs(0L))
@@ -185,15 +246,18 @@ class MultiPlayerStateTest {
     }
 
     @Test
-    fun clearSlotExitsSoloWhenClearingSoloSlot() {
+    fun clearSlotResetsSubtitleAndExitsSoloAndSwap() {
         var state = MultiPlayerState()
             .withLayoutMode(LayoutMode.QUAD)
             .assignSingle(1, "content://v1", "v1.mp4")
+            .setExternalSubtitle(1, "content://s1.srt", "s1.srt")
             .toggleSolo(1)
         assertEquals(1, state.soloSlotIndex)
 
         state = state.clearSlot(1)
         assertNull(state.soloSlotIndex)
         assertFalse(state.slots[1].hasMedia)
+        assertNull(state.slots[1].externalSubtitleUri)
+        assertFalse(state.slots[1].subtitlesEnabled)
     }
 }

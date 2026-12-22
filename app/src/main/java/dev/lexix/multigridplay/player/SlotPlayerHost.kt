@@ -8,23 +8,37 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.model.SlotState
+import dev.lexix.multigridplay.model.SubtitleMimeResolver
+import java.util.Locale
+
+data class SubtitleTrackChoice(
+    val label: String,
+    val group: TrackGroup,
+    val trackIndex: Int,
+    val isSelected: Boolean
+)
 
 @UnstableApi
 class SlotPlayerHost(
     private val context: Context,
-    val slotIndex: Int,
+    var slotIndex: Int,
     private val onPlayingStateChanged: (slotIndex: Int, isPlaying: Boolean) -> Unit,
-    private val onPlaybackError: (slotIndex: Int, message: String) -> Unit
+    private val onPlaybackError: (slotIndex: Int, message: String) -> Unit,
+    private val onTextTracksChanged: (slotIndex: Int, hasAnyTextTracks: Boolean) -> Unit
 ) {
     private var exoPlayer: ExoPlayer? = null
     private var boundView: PlayerView? = null
     private var loadedUriString: String? = null
+    private var loadedSubtitleUriString: String? = null
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -40,6 +54,11 @@ class SlotPlayerHost(
             }
         }
 
+        override fun onTracksChanged(tracks: Tracks) {
+            val hasText = tracks.groups.any { it.type == C.TRACK_TYPE_TEXT && it.length > 0 }
+            onTextTracksChanged(slotIndex, hasText)
+        }
+
         override fun onPlayerError(error: PlaybackException) {
             val detail = error.errorCodeName.ifBlank {
                 error.localizedMessage ?: context.getString(R.string.error_unknown)
@@ -48,7 +67,15 @@ class SlotPlayerHost(
         }
     }
 
+    fun detachView() {
+        boundView?.player = null
+        boundView = null
+    }
+
     fun bindView(playerView: PlayerView) {
+        if (boundView !== playerView) {
+            boundView?.player = null
+        }
         boundView = playerView
         playerView.player = exoPlayer
     }
@@ -61,10 +88,29 @@ class SlotPlayerHost(
         }
 
         val player = ensurePlayer()
+        val sameVideo = loadedUriString == uriStr
+        val sameSubtitle = loadedSubtitleUriString == state.externalSubtitleUri
 
-        if (loadedUriString != uriStr) {
+        if (!sameVideo || !sameSubtitle) {
+            val resumePositionMs = if (sameVideo) player.currentPosition.coerceAtLeast(0L) else 0L
             loadedUriString = uriStr
-            player.setMediaItem(MediaItem.fromUri(Uri.parse(uriStr)))
+            loadedSubtitleUriString = state.externalSubtitleUri
+
+            val mediaItemBuilder = MediaItem.Builder().setUri(Uri.parse(uriStr))
+            val externalSub = state.externalSubtitleUri
+            if (!externalSub.isNullOrBlank()) {
+                val mimeType = SubtitleMimeResolver.resolveMimeType(
+                    state.externalSubtitleName.ifBlank { externalSub }
+                )
+                val subConfig = MediaItem.SubtitleConfiguration.Builder(Uri.parse(externalSub))
+                    .setMimeType(mimeType)
+                    .setLabel(state.externalSubtitleName.ifBlank { "External" })
+                    .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+                    .build()
+                mediaItemBuilder.setSubtitleConfigurations(listOf(subConfig))
+            }
+
+            player.setMediaItem(mediaItemBuilder.build(), resumePositionMs)
             player.prepare()
         }
 
@@ -73,6 +119,15 @@ class SlotPlayerHost(
 
         if (player.playbackParameters.speed != state.speed) {
             player.playbackParameters = PlaybackParameters(state.speed)
+        }
+
+        val shouldDisableText = !state.subtitlesEnabled
+        val currentlyDisabled = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+        if (currentlyDisabled != shouldDisableText) {
+            player.trackSelectionParameters = player.trackSelectionParameters
+                .buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, shouldDisableText)
+                .build()
         }
 
         if (state.isPlaying) {
@@ -87,6 +142,59 @@ class SlotPlayerHost(
                 player.playWhenReady = false
             }
         }
+    }
+
+    fun getAvailableSubtitleTracks(): List<SubtitleTrackChoice> {
+        val player = exoPlayer ?: return emptyList()
+        val results = mutableListOf<SubtitleTrackChoice>()
+        var trackCounter = 0
+
+        for (group in player.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_TEXT) continue
+            for (trackIdx in 0 until group.length) {
+                trackCounter++
+                val format = group.getTrackFormat(trackIdx)
+                val langDisplay = format.language?.takeIf { it.isNotBlank() && it != C.LANGUAGE_UNDETERMINED }
+                    ?.let { Locale.forLanguageTag(it).displayLanguage }
+                    ?.takeIf { it.isNotBlank() }
+                val rawLabel = format.label?.takeIf { it.isNotBlank() }
+                val display = when {
+                    rawLabel != null && langDisplay != null && !rawLabel.contains(langDisplay, ignoreCase = true) ->
+                        "$rawLabel ($langDisplay)"
+                    rawLabel != null -> rawLabel
+                    langDisplay != null -> langDisplay
+                    else -> context.getString(R.string.subtitles_track_fallback, trackCounter)
+                }
+                results.add(
+                    SubtitleTrackChoice(
+                        label = display,
+                        group = group.mediaTrackGroup,
+                        trackIndex = trackIdx,
+                        isSelected = group.isTrackSelected(trackIdx)
+                    )
+                )
+            }
+        }
+        return results
+    }
+
+    fun selectSubtitleTrack(choice: SubtitleTrackChoice) {
+        val player = exoPlayer ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters
+            .buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .addOverride(TrackSelectionOverride(choice.group, listOf(choice.trackIndex)))
+            .build()
+    }
+
+    fun disableSubtitles() {
+        val player = exoPlayer ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters
+            .buildUpon()
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            .build()
     }
 
     fun seekTo(positionMs: Long) {
@@ -116,6 +224,7 @@ class SlotPlayerHost(
 
     fun release() {
         loadedUriString = null
+        loadedSubtitleUriString = null
         boundView?.player = null
         exoPlayer?.let { player ->
             player.removeListener(listener)
@@ -139,6 +248,12 @@ class SlotPlayerHost(
         // Disabling per-player audio focus lets AudioFlinger mix all active slots simultaneously.
         val created = ExoPlayer.Builder(context, renderersFactory)
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
+            .build()
+
+        // Keep subtitles off until explicitly enabled or loaded by the user per slot.
+        created.trackSelectionParameters = created.trackSelectionParameters
+            .buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
 
         created.addListener(listener)

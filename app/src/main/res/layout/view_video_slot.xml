@@ -105,32 +105,42 @@
                 tools:text="video_01.mp4" />
 
             <ImageButton
+                android:id="@+id/btnSwap"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/swap_desc"
+                android:padding="4dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_swap" />
+
+            <ImageButton
                 android:id="@+id/btnSolo"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/solo_desc"
-                android:padding="5dp"
+                android:padding="4dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_fullscreen" />
 
             <ImageButton
                 android:id="@+id/btnReplace"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/replace_desc"
-                android:padding="5dp"
+                android:padding="4dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_add" />
 
             <ImageButton
                 android:id="@+id/btnClear"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/clear_desc"
-                android:padding="5dp"
+                android:padding="4dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close" />
         </LinearLayout>
@@ -174,7 +184,7 @@
                     tools:text="00:00/00:00" />
             </LinearLayout>
 
-            <!-- Playback + Independent Volume + Loop + Speed + Aspect -->
+            <!-- Playback + Independent Volume + Subtitles + Loop + Speed + Aspect -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="32dp"
@@ -183,8 +193,8 @@
 
                 <ImageButton
                     android:id="@+id/btnPlayPause"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/play_pause_desc"
                     android:padding="4dp"
@@ -193,8 +203,8 @@
 
                 <ImageButton
                     android:id="@+id/btnMute"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/mute_toggle_desc"
                     android:padding="4dp"
@@ -212,12 +222,22 @@
                     android:thumbTint="@color/text_primary" />
 
                 <ImageButton
+                    android:id="@+id/btnSubtitles"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/subtitles_desc"
+                    android:padding="4dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_subtitles" />
+
+                <ImageButton
                     android:id="@+id/btnLoop"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/loop_desc"
-                    android:padding="5dp"
+                    android:padding="4dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_loop" />
 
@@ -226,9 +246,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="26dp"
                     android:gravity="center"
-                    android:minWidth="30dp"
-                    android:paddingStart="4dp"
-                    android:paddingEnd="4dp"
+                    android:minWidth="28dp"
+                    android:paddingStart="3dp"
+                    android:paddingEnd="3dp"
                     android:textColor="@color/text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold"
@@ -236,11 +256,11 @@
 
                 <ImageButton
                     android:id="@+id/btnResize"
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/resize_desc"
-                    android:padding="5dp"
+                    android:padding="4dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_aspect" />
             </LinearLayout>
