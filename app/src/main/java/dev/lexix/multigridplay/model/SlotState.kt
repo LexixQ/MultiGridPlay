@@ -1,0 +1,35 @@
+package dev.lexix.multigridplay.model
+
+data class SlotState(
+    val index: Int,
+    val uriString: String? = null,
+    val displayName: String = "",
+    val isPlaying: Boolean = false,
+    val volume: Float = 1.0f,
+    val lastNonZeroVolume: Float = 1.0f,
+    val isMuted: Boolean = false,
+    val isLooping: Boolean = true,
+    val speed: Float = 1.0f,
+    val isZoomFill: Boolean = false,
+    val controlsVisible: Boolean = false,
+    val errorMessage: String? = null
+) {
+    val hasMedia: Boolean
+        get() = !uriString.isNullOrBlank()
+
+    val effectiveVolume: Float
+        get() = if (isMuted) 0f else volume.coerceIn(0f, 1f)
+
+    companion object {
+        val SPEED_STEPS: List<Float> = listOf(0.5f, 1.0f, 1.25f, 1.5f, 2.0f)
+
+        fun formatSpeed(speed: Float): String {
+            return if (speed % 1f == 0f) {
+                "${speed.toInt()}x"
+            } else {
+                val trimmed = speed.toString().trimEnd('0').trimEnd('.')
+                "${trimmed}x"
+            }
+        }
+    }
+}

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_black">#000000</color>
+    <color name="surface_bar">#111113</color>
+    <color name="surface_slot">#0B0B0E</color>
+    <color name="surface_pill">#1E1E24</color>
+    <color name="accent_red">#D71921</color>
+    <color name="border_slot">#222229</color>
+    <color name="text_primary">#F5F5F7</color>
+    <color name="text_secondary">#A4A4B0</color>
+    <color name="overlay_top">#B8000000</color>
+    <color name="overlay_bottom">#CC000000</color>
+    <color name="launcher_bg">#000000</color>
+</resources>

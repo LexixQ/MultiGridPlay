@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="app_name">MultiGridPlay</string>
+    <string name="layout_1" translatable="false">1</string>
+    <string name="layout_2" translatable="false">2</string>
+    <string name="layout_3" translatable="false">3</string>
+    <string name="layout_4" translatable="false">4</string>
+    <string name="pick_video">Pick Video</string>
+    <string name="pick_multi">Multi</string>
+    <string name="slot_label_format">Slot %1$d</string>
+    <string name="play_all_desc">Play all visible videos</string>
+    <string name="pause_all_desc">Pause all visible videos</string>
+    <string name="sync_all_desc">Restart all from 00:00</string>
+    <string name="flip_layout_desc">Flip vertical / horizontal split</string>
+    <string name="immersive_desc">Fullscreen mode</string>
+    <string name="privacy_desc">Privacy information</string>
+    <string name="show_controls_bar">Show Bar</string>
+    <string name="privacy_title">100% Offline &amp; Zero Invasive Permissions</string>
+    <string name="privacy_body">MultiGridPlay does not request Internet, Camera, Microphone, or broad Gallery permissions.\n\n• Internet (INTERNET): Absent — zero data can ever leave your device.\n• Camera / Microphone: Absent.\n• Gallery Scan: Absent — read-only access is granted solely to files you explicitly pick via the Android system picker.\n• Audio Focus: Disabled — up to 4 videos play simultaneously with mixed audio without pausing each other.</string>
+    <string name="ok">OK</string>
+    <string name="error_playback_prefix">Playback failed: %1$s</string>
+    <string name="error_unknown">Unknown playback error</string>
+    <string name="timeline_format" translatable="false">%1$s/%2$s</string>
+    <string name="mute_toggle_desc">Toggle mute</string>
+    <string name="play_pause_desc">Play / pause</string>
+    <string name="solo_desc">Maximize / restore slot</string>
+    <string name="replace_desc">Replace video</string>
+    <string name="clear_desc">Close video</string>
+    <string name="loop_desc">Toggle loop</string>
+    <string name="resize_desc">Toggle fit / fill</string>
+    <string name="exit_solo">Back to Grid</string>
+</resources>

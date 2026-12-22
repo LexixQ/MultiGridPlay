@@ -1,0 +1,231 @@
+package dev.lexix.multigridplay.ui
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.util.AttributeSet
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.SeekBar
+import androidx.core.content.ContextCompat
+import androidx.core.widget.ImageViewCompat
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.ui.AspectRatioFrameLayout
+import androidx.media3.ui.PlayerView
+import dev.lexix.multigridplay.R
+import dev.lexix.multigridplay.databinding.ViewVideoSlotBinding
+import dev.lexix.multigridplay.model.MultiPlayerState
+import dev.lexix.multigridplay.model.SlotState
+
+@UnstableApi
+class VideoSlotView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : FrameLayout(context, attrs, defStyleAttr) {
+
+    interface Callbacks {
+        fun onPickVideo(slotIndex: Int)
+        fun onToggleControls(slotIndex: Int)
+        fun onTogglePlayPause(slotIndex: Int)
+        fun onSeekTo(slotIndex: Int, positionMs: Long)
+        fun onVolumeChanged(slotIndex: Int, volume: Float)
+        fun onToggleMute(slotIndex: Int)
+        fun onToggleLoop(slotIndex: Int)
+        fun onCycleSpeed(slotIndex: Int)
+        fun onToggleResize(slotIndex: Int)
+        fun onToggleSolo(slotIndex: Int)
+        fun onClearSlot(slotIndex: Int)
+    }
+
+    private val binding: ViewVideoSlotBinding =
+        ViewVideoSlotBinding.inflate(LayoutInflater.from(context), this)
+
+    private var slotIndex: Int = 0
+    private var callbacks: Callbacks? = null
+    private var isUserSeekingPosition: Boolean = false
+    private var isUpdatingVolumeProgrammatically: Boolean = false
+    private var currentDurationMs: Long = 0L
+
+    val playerView: PlayerView
+        get() = binding.playerView
+
+    init {
+        setBackgroundResource(R.drawable.bg_slot_border)
+        setupListeners()
+    }
+
+    fun configure(index: Int, callbacks: Callbacks) {
+        this.slotIndex = index
+        this.callbacks = callbacks
+        binding.txtSlotLabel.text = context.getString(R.string.slot_label_format, index + 1)
+    }
+
+    fun render(state: SlotState, isSoloMode: Boolean) {
+        val hasMedia = state.hasMedia
+        binding.emptyState.visibility = if (hasMedia) View.GONE else View.VISIBLE
+        binding.playerView.visibility = if (hasMedia) View.VISIBLE else View.INVISIBLE
+        binding.controlsOverlay.visibility = if (hasMedia && state.controlsVisible) View.VISIBLE else View.GONE
+
+        if (state.errorMessage != null) {
+            binding.txtError.visibility = View.VISIBLE
+            binding.txtError.text = context.getString(R.string.error_playback_prefix, state.errorMessage)
+        } else {
+            binding.txtError.visibility = View.GONE
+        }
+
+        if (!hasMedia) return
+
+        binding.txtTitle.text = state.displayName
+        binding.playerView.resizeMode = if (state.isZoomFill) {
+            AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+        } else {
+            AspectRatioFrameLayout.RESIZE_MODE_FIT
+        }
+
+        binding.btnPlayPause.setImageResource(
+            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        )
+
+        val muted = state.isMuted || state.volume == 0f
+        binding.btnMute.setImageResource(
+            if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+        )
+        tintIcon(
+            binding.btnMute,
+            if (muted) R.color.accent_red else R.color.text_primary
+        )
+
+        val volumePercent = (state.effectiveVolume * 100f).toInt().coerceIn(0, 100)
+        if (binding.seekVolume.progress != volumePercent) {
+            isUpdatingVolumeProgrammatically = true
+            binding.seekVolume.progress = volumePercent
+            isUpdatingVolumeProgrammatically = false
+        }
+
+        tintIcon(
+            binding.btnLoop,
+            if (state.isLooping) R.color.accent_red else R.color.text_secondary
+        )
+
+        binding.btnSpeed.text = SlotState.formatSpeed(state.speed)
+        binding.btnSpeed.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (state.speed != 1.0f) R.color.accent_red else R.color.text_primary
+            )
+        )
+
+        tintIcon(
+            binding.btnResize,
+            if (state.isZoomFill) R.color.accent_red else R.color.text_secondary
+        )
+
+        binding.btnSolo.setImageResource(
+            if (isSoloMode) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen
+        )
+    }
+
+    fun updateTimeline(positionMs: Long, durationMs: Long) {
+        currentDurationMs = durationMs
+        if (isUserSeekingPosition) return
+
+        val progress = if (durationMs > 0L) {
+            ((positionMs.coerceIn(0L, durationMs) * 1000L) / durationMs).toInt().coerceIn(0, 1000)
+        } else {
+            0
+        }
+        binding.seekPosition.progress = progress
+        binding.txtTime.text = context.getString(
+            R.string.timeline_format,
+            MultiPlayerState.formatTimeMs(positionMs),
+            MultiPlayerState.formatTimeMs(durationMs)
+        )
+    }
+
+    private fun setupListeners() {
+        binding.btnPickEmpty.setOnClickListener {
+            callbacks?.onPickVideo(slotIndex)
+        }
+        binding.emptyState.setOnClickListener {
+            callbacks?.onPickVideo(slotIndex)
+        }
+        binding.playerView.setOnClickListener {
+            callbacks?.onToggleControls(slotIndex)
+        }
+        binding.controlsOverlay.setOnClickListener {
+            callbacks?.onToggleControls(slotIndex)
+        }
+        binding.overlayTop.setOnClickListener { /* consume click so controls stay visible */ }
+        binding.overlayBottom.setOnClickListener { /* consume click so controls stay visible */ }
+
+        binding.btnPlayPause.setOnClickListener {
+            callbacks?.onTogglePlayPause(slotIndex)
+        }
+        binding.btnMute.setOnClickListener {
+            callbacks?.onToggleMute(slotIndex)
+        }
+        binding.btnLoop.setOnClickListener {
+            callbacks?.onToggleLoop(slotIndex)
+        }
+        binding.btnSpeed.setOnClickListener {
+            callbacks?.onCycleSpeed(slotIndex)
+        }
+        binding.btnResize.setOnClickListener {
+            callbacks?.onToggleResize(slotIndex)
+        }
+        binding.btnSolo.setOnClickListener {
+            callbacks?.onToggleSolo(slotIndex)
+        }
+        binding.btnReplace.setOnClickListener {
+            callbacks?.onPickVideo(slotIndex)
+        }
+        binding.btnClear.setOnClickListener {
+            callbacks?.onClearSlot(slotIndex)
+        }
+
+        binding.seekPosition.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser && currentDurationMs > 0L) {
+                    val previewMs = (currentDurationMs * progress) / 1000L
+                    binding.txtTime.text = context.getString(
+                        R.string.timeline_format,
+                        MultiPlayerState.formatTimeMs(previewMs),
+                        MultiPlayerState.formatTimeMs(currentDurationMs)
+                    )
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                isUserSeekingPosition = true
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                isUserSeekingPosition = false
+                val progress = seekBar?.progress ?: 0
+                if (currentDurationMs > 0L) {
+                    val targetMs = (currentDurationMs * progress) / 1000L
+                    callbacks?.onSeekTo(slotIndex, targetMs)
+                }
+            }
+        })
+
+        binding.seekVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser && !isUpdatingVolumeProgrammatically) {
+                    callbacks?.onVolumeChanged(slotIndex, progress / 100f)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+    }
+
+    private fun tintIcon(view: android.widget.ImageView, colorRes: Int) {
+        ImageViewCompat.setImageTintList(
+            view,
+            ColorStateList.valueOf(ContextCompat.getColor(context, colorRes))
+        )
+    }
+}

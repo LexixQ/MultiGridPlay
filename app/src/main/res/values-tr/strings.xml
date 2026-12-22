@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MultiGridPlay</string>
+    <string name="pick_video">Video Seç</string>
+    <string name="pick_multi">Çoklu</string>
+    <string name="slot_label_format">Bölme %1$d</string>
+    <string name="play_all_desc">Hepsini oynat</string>
+    <string name="pause_all_desc">Hepsini duraklat</string>
+    <string name="sync_all_desc">Hepsini başa sar</string>
+    <string name="flip_layout_desc">Üst-alt / yan-yana çevir</string>
+    <string name="immersive_desc">Tam ekran modu</string>
+    <string name="privacy_desc">Gizlilik bilgisi</string>
+    <string name="show_controls_bar">Üst Çubuk</string>
+    <string name="privacy_title">Tamamen Çevrimdışı &amp; Sıfır İzin</string>
+    <string name="privacy_body">MultiGridPlay internet, kamera, mikrofon veya genel galeri izni istemez.\n\n• İnternet (INTERNET): Yok — cihaz dışına veri gönderilemez.\n• Kamera / Mikrofon: Yok.\n• Galeri Taraması: Yok — yalnızca Android dosya seçicisinden senin tıkladığın videolara salt okunur erişim alınır.\n• Ses Odağı (Audio Focus): Devre dışı — 4 videoya kadar hepsi birbirini durdurmadan aynı anda sesli oynar.</string>
+    <string name="ok">Tamam</string>
+    <string name="error_playback_prefix">Oynatılamadı: %1$s</string>
+    <string name="error_unknown">Bilinmeyen oynatma hatası</string>
+    <string name="mute_toggle_desc">Sesi aç / kapat</string>
+    <string name="play_pause_desc">Oynat / duraklat</string>
+    <string name="solo_desc">Tek ekrana büyüt / geri al</string>
+    <string name="replace_desc">Videoyu değiştir</string>
+    <string name="clear_desc">Videoyu kapat</string>
+    <string name="loop_desc">Döngü aç / kapat</string>
+    <string name="resize_desc">Sığdır / doldur</string>
+    <string name="exit_solo">Bölmeye Dön</string>
+</resources>
