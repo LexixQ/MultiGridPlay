@@ -14,6 +14,26 @@ Yerleşik çoklu ses (Multi Sound) özelliği sunmayan Android cihazlar (örneğ
 
 ---
 
+## Ekran Görüntüleri
+
+<p align="center">
+  <img src="../screenshots/01-dual-controls.png" alt="Bölme başına kontrollerle ikili görünüm" width="220" />
+  <img src="../screenshots/02-triple-asymmetric-focus.png" alt="Üçlü asimetrik 1+2 odaklı düzen" width="220" />
+  <img src="../screenshots/03-quad-grid.png" alt="Sürüklenebilir ayırıcılı 2x2 dörtlü ızgara" width="220" />
+</p>
+<p align="center">
+  <em>Bölme başına kontrollerle ikili görünüm &bull; Üçlü asimetrik odak (1+2) &bull; 2&times;2 dörtlü ızgara</em>
+</p>
+
+<p align="center">
+  <img src="../screenshots/04-triple-landscape.png" alt="Yatay modda yan yana üçlü görünüm" width="668" />
+</p>
+<p align="center">
+  <em>Yatay modda sürüklenebilir ayırıcılarla yan yana üçlü görünüm</em>
+</p>
+
+---
+
 ## Neden MultiGridPlay?
 
 Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in **Audio Focus (Ses Odağı)** politikası devreye girer ve ilk videoyu otomatik olarak duraklatır ya da sesini keser. Android 15 ile birlikte eski `appops TAKE_AUDIO_FOCUS` geçici çözümleri de `AudioService` sertleştirmesi yüzünden güvenilmez hale gelmiştir.

@@ -14,6 +14,26 @@ Designed for Android devices without a built-in multi-sound feature (such as **N
 
 ---
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/01-dual-controls.png" alt="Dual split with per-slot controls" width="220" />
+  <img src="docs/screenshots/02-triple-asymmetric-focus.png" alt="Triple asymmetric 1+2 focus layout" width="220" />
+  <img src="docs/screenshots/03-quad-grid.png" alt="2x2 quad grid with draggable dividers" width="220" />
+</p>
+<p align="center">
+  <em>Dual split with per-slot controls &bull; Triple asymmetric focus (1+2) &bull; 2&times;2 quad grid</em>
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/04-triple-landscape.png" alt="Triple side-by-side landscape layout" width="668" />
+</p>
+<p align="center">
+  <em>Triple side-by-side layout in landscape mode with draggable split dividers</em>
+</p>
+
+---
+
 ## Why MultiGridPlay?
 
 On stock Android and Nothing OS, starting a second video triggers Android's **Audio Focus** policy and automatically pauses or mutes the first one. Starting with Android 15, older `appops TAKE_AUDIO_FOCUS` workarounds also became unreliable due to `AudioService` hardening.
