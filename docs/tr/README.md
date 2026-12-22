@@ -1,0 +1,115 @@
+# MultiGridPlay
+
+[![English](https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge)](../../README.md)
+[![Türkçe](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-D71921?style=for-the-badge)](README.md)
+
+[![CI](https://github.com/LexixQ/MultiGridPlay/actions/workflows/ci.yml/badge.svg)](https://github.com/LexixQ/MultiGridPlay/actions/workflows/ci.yml)
+[![Lisans: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](../../LICENSE)
+[![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg)](https://developer.android.com/)
+[![Tamamen Çevrimdışı](https://img.shields.io/badge/A%C4%9F-100%25%20%C3%87evrimd%C4%B1%C5%9F%C4%B1-22C55E.svg)](#gizlilik-ve-mimari)
+
+**Android'de 1, 2, 3 veya 4 yerel videoyu sesleri aynı anda karışarak oynatın — tamamen çevrimdışı, reklamsız ve açık kaynak.**
+
+Yerleşik çoklu ses (Multi Sound) özelliği sunmayan Android cihazlar (örneğin **Nothing OS**, Google Pixel ve stok AOSP tabanlı ROM'lar) için geliştirilmiştir; Android 8.0'dan Android 15 ve üzerine kadar sorunsuz çalışır.
+
+---
+
+## Neden MultiGridPlay?
+
+Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in **Audio Focus (Ses Odağı)** politikası devreye girer ve ilk videoyu otomatik olarak duraklatır ya da sesini keser. Android 15 ile birlikte eski `appops TAKE_AUDIO_FOCUS` geçici çözümleri de `AudioService` sertleştirmesi yüzünden güvenilmez hale gelmiştir.
+
+**MultiGridPlay**, bu sorunu tek bir hafif uygulama içinde doğal olarak çözer:
+- Her bölme kendi bağımsız **Jetpack Media3 (ExoPlayer)** örneğini `handleAudioFocus = false` ile çalıştırır; böylece Android'in `AudioFlinger` ses karıştırıcısı 4 videonun sesini birbirini kesmeden aynı anda oynatır.
+- Videolar yalnızca Android'in **Storage Access Framework** (`OpenDocument` / `OpenMultipleDocuments`) sistem dosya seçicisiyle açılır; internet izni veya geniş galeri tarama izni kullanılmaz.
+
+---
+
+## Özellikler (`v0.1.0`)
+
+- **Esnek Bölme Düzenleri (`1` / `2` / `3` / `4`):**
+  - `1` — Tek tam ekran bölme
+  - `2` — İkili bölme (dikeyde üst-alt, yatayda yan-yana + elle yön çevirme)
+  - `3` — Üçlü bölme (dikeyde 3 eşit satır, yatayda 3 eşit yan-yana sütun + elle yön çevirme)
+  - `4` — 2×2 dörtlü ızgara
+- **Kesintisiz Düzen ve Ekran Döndürme:** Dört bölme aynı `ConstraintLayout` (`TextureView` tabanlı `PlayerView`) içinde kalıcı durur; düzen değiştirirken veya telefonu çevirirken videolar yeniden yüklenip kesilmez.
+- **Bölme Başına Bağımsız Kontroller (videoya dokunarak aç/kapat):**
+  - Oynat / Duraklat ve zaman çubuğu
+  - Bağımsız ses sürgüsü (`%0`–`%100`) ve eski ses seviyesini hatırlayan Sessiz (Mute) tuşu
+  - Döngü (Loop) tuşu (kesintisiz oynatma için varsayılan açık)
+  - Oynatma hızı (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
+  - En-boy modu (`Sığdır` / `Doldur`)
+  - Tek ekrana büyütme (Solo — herhangi bir bölmeyi tam ekrana açıp tek tıkla ızgaraya dönme)
+  - Videoyu değiştirme veya kapatma
+- **Üst Kontrol Çubuğu:** Çoklu video seçici (2, 3 veya 4 video seçildiğinde düzeni otomatik genişletir), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), Tam Ekran (Immersive) modu ve uygulama içi gizlilik özeti.
+- **Kod Çözücü Yedeği:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` sayesinde eşzamanlı yüksek çözünürlüklü videolarda donanım kod çözücü limiti dolsa bile otomatik yazılım kod çözücüye geçer.
+- **Otomatik Dil Desteği:** Telefon diline göre İngilizce (varsayılan) ve Türkçe (`tr`).
+
+---
+
+## Gizlilik ve Mimari
+
+MultiGridPlay en az izin ve **tamamen çevrimdışı** tasarım ilkesiyle geliştirilmiştir:
+
+- **`INTERNET` izni yok:** Manifest birleştirme aşamasında açıkça kaldırılmıştır ve her commit'te CI üzerinde `aapt2 dump permissions` ile doğrulanır.
+- **Yalnızca seçili dosyalara erişim:** Geniş depolama/galeri izni istemek yerine Android'in kendi sistem dosya seçicisini kullanır.
+- **Reklam, takipçi ve bulut yedeği yok:** `android:allowBackup="false"` etkindir; Release APK'larından Google Play bağımlılık bloğu (`dependenciesInfo`) ve VCS meta verileri (`vcsInfo`) çıkarılmıştır.
+- **Tekrarlanabilir CI Sürümleri:** İmzalı Release APK'ları GitHub Actions üzerinde sıfırdan derlenir; her sürüm `SHA256SUMS.txt` ve canlı `aapt2` izin çıktısıyla birlikte yayınlanır.
+
+`aapt2 dump permissions` beklenen çıktısı:
+```text
+package: dev.lexix.multigridplay
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
+permission: dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission: name='dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+```
+*(Not: `ACCESS_NETWORK_STATE`, AndroidX Media3'ün bant genişliği izleyicisi tarafından eklenir ve `INTERNET` izni olmadan soket açamaz veya veri gönderemez; `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ise AndroidX'in dahili imza-düzeyi yerel yayın iznidir.)*
+
+---
+
+## İndirme ve Kurulum
+
+1. En güncel imzalı APK'yı [**GitHub Releases**](https://github.com/LexixQ/MultiGridPlay/releases) sayfasından indirin.
+2. İsterseniz sürüm ekindeki `SHA256SUMS.txt` ile dosya bütünlüğünü doğrulayın.
+3. Android 8.0+ cihazınıza kurun — veya **Obtainium** uygulamasına `https://github.com/LexixQ/MultiGridPlay` adresini ekleyerek güncellemeleri otomatik takip edin.
+
+---
+
+## Kaynak Koddan Derleme
+
+### Gereksinimler
+- JDK 21 (veya JDK 17+)
+- Android SDK Platform 35 (`compileSdk = 35`, `minSdk = 26`)
+
+### Komutlar
+```bash
+# Birim testlerini çalıştır
+./gradlew testDebugUnitTest
+
+# Android Lint denetimini çalıştır
+./gradlew lintDebug
+
+# Debug APK derle
+./gradlew assembleDebug
+```
+
+İmzalı release derlemesi için imzalama bilgilerini ortam değişkenleri (`SIGNING_STORE_FILE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`) veya git'te takip edilmeyen `.local-keystore/keystore.properties` dosyası ile verip şunu çalıştırın:
+```bash
+./gradlew assembleRelease
+```
+
+---
+
+## Dokümantasyon
+
+- [**Yol Haritası (Roadmap)**](ROADMAP.md) — Planlanan sürümler ve gelecek özellikler
+- [**Değişiklik Günlüğü (Changelog)**](CHANGELOG.md) — Sürüm geçmişi
+- [**Katkı Rehberi (Contributing)**](CONTRIBUTING.md) — Geliştirme süreci ve kurallar
+- [**Güvenlik Politikası (Security)**](SECURITY.md) — Gizlilik modeli ve güvenlik bildirimi
+
+---
+
+## Lisans
+
+Telif Hakkı (C) 2026 **Lexix**.
+
+MultiGridPlay, **GNU Genel Kamu Lisansı v3.0 (GPLv3)** altında özgür yazılımdır. Tam metin için [LICENSE](../../LICENSE) dosyasına bakın.

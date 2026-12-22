@@ -1,22 +1,29 @@
 # Security & Privacy Policy
 
-## Privacy Architecture
+[![English](https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge)](SECURITY.md)
+[![Türkçe](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-D71921?style=for-the-badge)](docs/tr/SECURITY.md)
 
-MultiGridPlay is engineered as a **strictly offline** local video player:
+## Security & Privacy Model
 
-- **No network capability:** `android.permission.INTERNET` is explicitly removed via `tools:node="remove"` in `AndroidManifest.xml` and verified on every CI build and release using `aapt2 dump permissions`.
-- **No camera, microphone, or gallery scanning permissions:** Files are opened only when explicitly selected by the user through Android's system document picker (Storage Access Framework).
-- **No backup leakage:** `android:allowBackup="false"` is enforced in the application manifest.
-- **No hidden metadata blocks:** Release builds disable Play dependency info blocks (`dependenciesInfo.includeInApk = false`) and VCS metadata embedding (`vcsInfo.include = false`).
+MultiGridPlay is designed as a **100% offline** local media player with a minimal permission footprint:
+
+- **Zero network capability:** `android.permission.INTERNET` is explicitly absent from the merged manifest and verified automatically on every CI build and release with `aapt2 dump permissions`.
+- **Scoped read-only file access:** Files are opened only when explicitly selected by the user through Android's system document picker (Storage Access Framework); broad gallery or external storage permissions are never requested.
+- **No cloud backups:** `android:allowBackup="false"` prevents automatic backup extraction of app state.
+- **Clean release binaries:** Release APKs exclude Google Play dependency metadata (`dependenciesInfo.includeInApk = false`) and VCS metadata (`vcsInfo.include = false`), and are published alongside `SHA256SUMS.txt`.
 
 ## Supported Versions
 
-Security fixes are applied to the latest `0.1.x` release on the `main` branch.
+Security and stability fixes are applied to the latest release on the `main` branch.
 
 ## Reporting a Vulnerability
 
-If you discover a security issue, permission leak, or crash vulnerability:
+If you discover a security issue, unintended permission addition, or crash vulnerability:
 
 1. **Do not** open a public issue with exploit details.
-2. Report it privately through **GitHub Security Advisories** on the `LexixQ/MultiGridPlay` repository (`Security > Advisories > Report a vulnerability`).
+2. Report it privately using **GitHub Security Advisories** (`Security > Advisories > Report a vulnerability`) on `LexixQ/MultiGridPlay`.
 3. Include steps to reproduce, Android version, and affected app version.
+
+---
+
+[← Back to README](README.md)

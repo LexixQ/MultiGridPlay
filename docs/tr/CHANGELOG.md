@@ -1,0 +1,24 @@
+# Değişiklik Günlüğü (Changelog)
+
+[![English](https://img.shields.io/badge/Language-English-2563EB?style=for-the-badge)](../../CHANGELOG.md)
+[![Türkçe](https://img.shields.io/badge/Dil-T%C3%BCrk%C3%A7e-D71921?style=for-the-badge)](CHANGELOG.md)
+
+**MultiGridPlay** üzerindeki tüm önemli değişiklikler bu dosyada kayıt altına alınır.
+
+Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
+
+## [0.1.0] - 2026-12-22
+
+### Eklenenler
+- Tek bir kalıcı `ConstraintLayout` içinde **1**, **2** (üst-alt / yan-yana), **3** (üst-alt / yan-yana) ve **4** (2×2) bölmeli yerel video oynatma desteği.
+- Bağımsız Jetpack Media3 `ExoPlayer` örnekleri ve `handleAudioFocus = false` ile tüm aktif bölmelerde eşzamanlı çoklu ses miksajı.
+- Bölme başına dokunarak açılan kontrol katmanı: oynat/duraklat, zaman çubuğu, bağımsız ses sürgüsü (`%0`–`%100`), eski sesi hatırlayan sessiz tuşu, döngü, oynatma hızı (`0.5x`–`2x`), sığdır/doldur, tek ekrana büyütme (Solo), değiştir ve kapat.
+- Üst kontrol çubuğu: düzen seçici, `2` ve `3` bölmeli modlar için yön çevirme, çoklu dosya seçici (`OpenMultipleDocuments`), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), Tam Ekran (Immersive) modu ve gizlilik özeti.
+- Eşzamanlı yüksek çözünürlüklü oynatmalarda donanımdan yazılıma otomatik kod çözücü geçişi (`DefaultRenderersFactory.setEnableDecoderFallback(true)`).
+- `INTERNET` ve geniş depolama izni içermeyen çevrimdışı manifest + otomatik CI `aapt2` doğrulaması.
+- İngilizce (varsayılan) ve Türkçe (`tr`) dil desteği.
+- Düzen geçişleri, Solo odaklama, çoklu dosya atama, ses/sessiz sınırlandırma, hız döngüsü ve zaman biçimlendirmesini kapsayan JUnit 4 birim test paketi.
+
+---
+
+[← Ana Sayfaya Dön (README)](README.md)
