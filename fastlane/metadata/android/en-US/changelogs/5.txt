@@ -1,0 +1,6 @@
+- Customizable streamlined top bar with consolidated Tools menu
+- In-app Settings (accent themes, double-tap seek, startup grid, subtitle size, opt-in headset auto-pause & media buttons)
+- Opt-in Smart Audio Ducking (lead slot lowers other slots while speaking)
+- Split-Wipe before/after curtain comparison mode
+- Folder auto-fill (SAF OpenDocumentTree), Timeline Bookmarks, and expanded 0.25x–4x speed range
+- Foldable hinge-aware dual split and hardware keyboard shortcuts

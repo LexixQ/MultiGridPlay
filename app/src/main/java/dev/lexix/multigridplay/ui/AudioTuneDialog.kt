@@ -25,6 +25,8 @@ object AudioTuneDialog {
         slotIndex: Int,
         host: SlotPlayerHost,
         delayProvider: () -> Long,
+        isDuckLeadProvider: () -> Boolean,
+        onToggleDuckLead: () -> Unit,
         onSelectAudioTrack: (AudioTrackChoice) -> Unit,
         onNudgeDelay: (deltaMs: Long) -> Unit,
         onResetDelay: () -> Unit
@@ -84,6 +86,30 @@ object AudioTuneDialog {
         addNudgeChip(R.string.delay_plus_50) { onNudgeDelay(50L) }
         addNudgeChip(R.string.delay_plus_250) { onNudgeDelay(250L) }
         root.addView(nudgeRow)
+
+        // Section 1B: Opt-in Smart Audio Ducking Lead (#38)
+        val duckBtn = TextView(context).apply {
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            textSize = 12f
+            setTypeface(null, Typeface.BOLD)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(14) }
+        }
+        fun refreshDuckButton() {
+            val active = isDuckLeadProvider()
+            duckBtn.setText(if (active) R.string.duck_lead_active_btn else R.string.duck_lead_btn)
+            duckBtn.setBackgroundResource(if (active) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        }
+        refreshDuckButton()
+        duckBtn.setOnClickListener {
+            onToggleDuckLead()
+            refreshDuckButton()
+        }
+        root.addView(duckBtn)
 
         // Section 2: Audio Tracks
         val tracksHeader = TextView(context).apply {

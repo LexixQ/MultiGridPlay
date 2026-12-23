@@ -135,4 +135,65 @@
     <string name="export_failed_toast">Export failed: %1$s</string>
     <string name="gesture_seek_back" translatable="false">-5s</string>
     <string name="gesture_seek_fwd" translatable="false">+5s</string>
+    <string name="gesture_seek_format" translatable="false">%1$s%2$ds</string>
+    <string name="more_tools_desc">Tools menu</string>
+    <string name="tools_menu_title">Tools &amp; Modes</string>
+    <string name="compare_wipe_desc">Split-wipe before/after compare</string>
+    <string name="compare_wipe_need_two">Load videos in Slot 1 and Slot 2 to use Split-Wipe Compare</string>
+    <string name="compare_wipe_badge">Wipe Compare</string>
+    <string name="compare_wipe_label_a" translatable="false">A</string>
+    <string name="compare_wipe_label_b" translatable="false">B</string>
+    <string name="folder_fill_desc">Auto-fill grid from folder</string>
+    <string name="folder_fill_empty">No supported video files found in this folder</string>
+    <string name="folder_fill_dialog_title">Folder Videos (%1$d found)</string>
+    <string name="folder_fill_ordered">Load in Name Order</string>
+    <string name="folder_fill_shuffled">Shuffle &amp; Load</string>
+    <string name="bookmarks_desc">Timeline bookmarks</string>
+    <string name="bookmarks_dialog_title">Timeline Bookmarks</string>
+    <string name="bookmarks_add_now">+ Bookmark Current Time</string>
+    <string name="bookmarks_label_hint">Optional label (e.g. Goal, Chorus)</string>
+    <string name="bookmarks_need_media">Load at least 1 visible video to bookmark</string>
+    <string name="bookmarks_saved_toast">Bookmark saved</string>
+    <string name="bookmarks_jumped_toast">Jumped to bookmark: %1$s</string>
+    <string name="bookmarks_empty">No timeline bookmarks yet</string>
+    <string name="bookmarks_clear_all">Clear All</string>
+    <string name="duck_lead_btn">Auto-Duck Lead</string>
+    <string name="duck_lead_active_btn">Auto-Duck: ON (Lead)</string>
+    <string name="duck_lead_badge_format">Lead #%1$d</string>
+    <string name="duck_lead_on_toast">Smart Audio Ducking ON — Slot %1$d leads audio</string>
+    <string name="duck_lead_off_toast">Smart Audio Ducking OFF</string>
+    <string name="headset_paused_toast">Paused — audio output disconnected</string>
+    <string name="settings_desc">App settings &amp; toolbar</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_accent_header">Accent Theme</string>
+    <string name="accent_nothing_red">Nothing Red</string>
+    <string name="accent_monochrome">Monochrome</string>
+    <string name="accent_ocean_blue">Blue</string>
+    <string name="accent_emerald">Emerald</string>
+    <string name="accent_dynamic">Material You</string>
+    <string name="settings_double_tap_header">Double-Tap Seek Step</string>
+    <string name="settings_default_layout_header">Startup Grid Layout</string>
+    <string name="settings_subtitle_size_header">Subtitle Text Size</string>
+    <string name="sub_size_small">Small</string>
+    <string name="sub_size_normal">Normal</string>
+    <string name="sub_size_large">Large</string>
+    <string name="sub_size_xlarge">XL</string>
+    <string name="settings_default_loop">Loop videos by default</string>
+    <string name="settings_headset_pause">Auto-pause when headset disconnects</string>
+    <string name="settings_media_buttons">Enable headset &amp; lockscreen media buttons</string>
+    <string name="settings_pinned_tools_header">Pinned Top-Bar Shortcuts</string>
+    <string name="tool_name_master_mute">Master Mute</string>
+    <string name="tool_name_master_seek">Master Seek Bar</string>
+    <string name="tool_name_sync_lock">Multi-Cam Sync Lock</string>
+    <string name="tool_name_presets">Workspace Presets &amp; Resume</string>
+    <string name="tool_name_bookmarks">Timeline Bookmarks</string>
+    <string name="tool_name_compare_wipe">Split-Wipe Compare</string>
+    <string name="tool_name_folder_fill">Auto-Fill from Folder</string>
+    <string name="tool_name_touch_lock">Touch Lock</string>
+    <string name="tool_name_bg_audio">Background / Screen-Off Audio</string>
+    <string name="tool_name_export_mp4">Export Offline Collage MP4</string>
+    <string name="tool_name_fullscreen">Immersive Fullscreen</string>
+    <string name="tool_status_on">ON</string>
+    <string name="tool_status_off">OFF</string>
+    <string name="foldable_hinge_toast">Aligned split to foldable hinge</string>
 </resources>

@@ -44,30 +44,31 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 
 ---
 
-## Features (`v0.2.0`)
+## Features (`v0.2.1`)
 
-- **Flexible, Asymmetric & Large Grid Layouts (`1` / `2` / `3` / `4` / `6` / `9`):**
+- **Flexible, Asymmetric, Large Grid & Compare Layouts (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Single fullscreen slot
   - `2` — Dual split (top/bottom or side-by-side)
   - `3` — Triple equal split **or** asymmetric **1 large + 2 small** focus layout
   - `4` — 2×2 quad grid **or** asymmetric **1 large + 3 small** focus layout
   - `6` — 2×3 portrait / 3×2 landscape grid (auto-adapting on rotation)
   - `9` — 3×3 grid for tablets and high-end devices
-  - All 2-, 3-, 4-, 6-, and 9-slot layouts support live **draggable split dividers** with double-tap reset and **zero-reload slot swap** (`⇄` or long-press).
+  - **Split-Wipe Compare Mode:** overlay Slot 1 & Slot 2 with a draggable vertical before/after curtain for pixel-accurate side-by-side comparison.
+  - All split layouts support live **draggable split dividers** with double-tap reset and **zero-reload slot swap** (`⇄` or long-press).
 - **Independent Per-Slot Video, Audio & Playlist Controls (tap any video to toggle):**
   - Play / Pause, timeline seekbar, **frame-by-frame stepping** (`-1f` / `+1f`), and **A–B segment loop**
-  - **Double-tap gestures** (`-5s` left / `+5s` right / center play-pause or zoom reset), **pinch-to-zoom (`1x`–`4x`) & drag pan**, **90° rotation**, and **horizontal/vertical mirror flip**
-  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited), Mute with volume memory, **one-tap Audio Solo (`🎧`)**, **multi-audio track selector**, and **live `±ms` audio sync delay** (`-2000ms` to `+2000ms`)
+  - **Configurable double-tap gestures** (`±5s` / `±10s` / `±15s`), **pinch-to-zoom (`1x`–`4x`) & drag pan**, **90° rotation**, and **horizontal/vertical mirror flip**
+  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited), Mute with volume memory, **one-tap Audio Solo (`🎧`)**, **opt-in Smart Audio Ducking** (lead slot smoothly lowers others while speaking), **multi-audio track selector**, and **live `±ms` audio sync delay** (`-2000ms` to `+2000ms`)
   - **Per-slot playlist queue** with auto-advance, shuffle, prev/next, and item management
-  - **Per-slot subtitles (`CC`):** embedded tracks or external `.srt`, `.ass`, `.ssa`, `.vtt`, and `.ttml` files without resetting position
-  - Loop toggle, playback speed (`0.5x`–`2x`), Fit/Fill aspect mode, Solo maximize, replace, and close
-- **Global Top Bar & Master Bar:**
-  - Multi-video picker & **Android Share Sheet integration** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
-  - Play All, Pause All, Restart All (`00:00`), **Master Mute & Master Volume (`0%`–`100%`)**, and **Global Speed Sync**
-  - Toggleable **Master Seek Bar** (`±5s` / `±10s` synchronized jumps & scrubbing) and **Multi-Cam Reference Offset Lock** (`±0.2s` / `±1s` live fine-tuning and lockstep playback)
-  - **Workspace Presets & Auto-Resume:** save and restore complete multi-slot sessions (layout, ratios, playlists, volumes, transforms, sync offsets, timestamps) and automatically resume videos from their last position
-  - **Touch Lock** (child/pocket touch shield), **optional Background / Screen-Off Audio** (`mediaPlayback` foreground service), **offline MP4 collage export** (via Media3 Transformer), and Immersive Fullscreen mode
-- **Decoder Fallback & Localization:** Automatic HW→SW codec fallback (`DefaultRenderersFactory.setEnableDecoderFallback(true)`) and automatic English / Turkish (`tr`) localization.
+  - **Per-slot subtitles (`CC`):** embedded tracks or external `.srt`, `.ass`, `.ssa`, `.vtt`, and `.ttml` files with configurable text size
+  - Loop toggle, expanded playback speed (`0.25x`–`4x`), Fit/Fill aspect mode, Solo maximize, replace, and close
+- **Customizable Top Bar, Tools Menu & Master Bar:**
+  - Streamlined top bar with a consolidated **`⋯ Tools` menu** and per-tool pin toggles in **Settings**
+  - Multi-video picker, **Folder Auto-Fill** (`OpenDocumentTree` ordered/shuffled), and **Android Share Sheet integration** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
+  - Play All, Pause All, Restart All (`00:00`), **Master Mute & Master Volume (`0%`–`100%`)**, and **Global Speed Sync (`0.25x`–`4x`)**
+  - Toggleable **Master Seek Bar** (`±5s` / `±10s` jumps & scrubbing), **Multi-Cam Reference Offset Lock** (`±0.2s` / `±1s` fine-tune), and **Timeline Bookmarks**
+  - **Workspace Presets & Auto-Resume**, **Touch Lock**, **opt-in Headset Disconnect Auto-Pause & Lockscreen Media Buttons**, **optional Background / Screen-Off Audio**, **offline MP4 collage export** (Media3 Transformer), and **In-App Settings** (live accent themes including Nothing Red, Monochrome, Blue, Emerald, and Material You)
+- **Foldables, Keyboards, Decoder Fallback & Localization:** Hinge-aware dual split on foldable devices (`Jetpack WindowManager`), hardware keyboard & D-Pad shortcuts, automatic HW→SW codec fallback, Fastlane metadata ready for F-Droid / IzzyOnDroid, and automatic English / Turkish (`tr`) localization.
 
 ---
 

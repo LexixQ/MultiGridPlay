@@ -7,6 +7,20 @@ All notable changes to **MultiGridPlay** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-12-23
+
+### Added
+- **Streamlined Customizable Top Bar & `⋯ Tools` Menu:** Secondary tools are neatly grouped into a labeled `⋯ Tools` drawer (`ToolsDrawerDialog`) while users can pin or unpin individual top-bar shortcuts from Settings.
+- **In-App Settings & Live Accent Themes:** Configure double-tap seek duration (`5s` / `10s` / `15s`), startup grid layout (`1`–`9`), subtitle font size (`Small`–`XL`), default loop behavior, and live accent theme (`Nothing Red`, `Monochrome`, `Blue`, `Emerald`, `Material You`) without restarting playback (`AppSettingsStore`, `SettingsDialog`, `ThemeAccentHelper`).
+- **Opt-In Headset Disconnect Auto-Pause & Media Buttons:** Toggleable `ACTION_AUDIO_BECOMING_NOISY` auto-pause and platform `MediaSession` lockscreen/headset controls (`MediaButtonController`).
+- **Opt-In Smart Audio Ducking:** Designate any slot as Audio Lead inside its Audio & Sync dialog; subsampled live PCM RMS metering (`VolumeBoostAudioProcessor`) smoothly ducks non-lead slots to `25%` during speech and releases smoothly afterward (`AudioDuckingEnvelope`).
+- **Split-Wipe Before/After Comparison Mode:** Stack Slot 1 & Slot 2 full-frame with a live draggable vertical curtain (`dividerWipe` + `clipBounds`) for side-by-side comparison.
+- **Folder Auto-Fill (`OpenDocumentTree`) & Timeline Bookmarks:** Pick any folder via Android SAF to auto-fill the grid in name order or shuffled (`FolderVideoScanner`), and save/jump to multi-slot timestamp bookmarks (`BookmarkStore`, `BookmarksDialog`).
+- **Expanded Speed Range (`0.25x`–`4x`):** Added `0.25x`, `0.75x`, `3x`, and `4x` steps for both per-slot and Global Speed Sync.
+- **Foldable Hinge Support & Hardware Keyboard Shortcuts:** Hinge-aware dual split alignment via `androidx.window:window:1.3.0` (`FoldableHingeCalculator`) and full keyboard/D-Pad controls (`Space`, `←`/`→`, `Shift+←`/`→`, `M`, `F`, `L`, `C`, `S`, `R`, `[`/`]`, `1/2/3/4/6/9`).
+- **F-Droid / IzzyOnDroid Fastlane Metadata:** Added complete `fastlane/metadata/android/en-US` and `tr-TR` listings, changelogs, and screenshots.
+- Unit test suite expanded to 35 tests (`MultiPlayerStateTest`, `SyncAndAudioFeaturesTest`, `V020FeaturesTest`, `V021FeaturesTest`).
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

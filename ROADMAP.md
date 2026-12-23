@@ -9,6 +9,18 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
+## `v0.2.1` — Customizable Toolbar, Settings, Smart Ducking, Split-Wipe, Foldables & Fastlane (Shipped)
+- [x] Streamlined top bar with consolidated `⋯ Tools` menu and customizable pinned shortcuts
+- [x] In-app Settings dialog (accent themes including Material You, double-tap seek step, startup layout, subtitle size, default loop)
+- [x] Opt-in headset disconnect auto-pause (`ACTION_AUDIO_BECOMING_NOISY`) and lockscreen/headset media buttons (`MediaSession`)
+- [x] Opt-in Smart Audio Ducking (lead slot smoothly lowers other slots while speaking)
+- [x] Split-Wipe before/after curtain comparison mode for Slot 1 & Slot 2
+- [x] SAF Folder auto-fill (`OpenDocumentTree`, ordered or shuffled), Timeline Bookmarks, and expanded `0.25x`–`4x` playback speed range
+- [x] Foldable hinge-aware dual split (`Jetpack WindowManager`) and hardware keyboard / D-Pad shortcuts
+- [x] F-Droid / IzzyOnDroid Fastlane metadata (`en-US` & `tr-TR` listings, changelogs, and screenshots)
+
+---
+
 ## `v0.2.0` — Pro Grid, Gestures, Playlists, Presets, Background Audio & Collage Export (Shipped)
 - [x] Per-slot pinch-to-zoom (`1x`–`4x`) & drag pan, 90° rotation, and horizontal/vertical mirror flip
 - [x] 6-slot (`2×3` / `3×2`) and 9-slot (`3×3`) grid layouts with draggable dividers
@@ -55,10 +67,9 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 Priorities for upcoming releases are selected from this backlog and scheduled via GitHub Milestones.
 
-### Tools & Diagnostics
-- [ ] Single-slot or full-grid frame snapshot export
-- [ ] Optional per-slot brightness and visual adjustments
-- [ ] Optional technical stats overlay (resolution, FPS, HW/SW decoder indicator)
+### Community & Localization
+- [ ] Additional in-app UI translations (German, Spanish, French, Russian, Japanese, etc.) while keeping core repository docs in English and Turkish
+- [ ] Community F-Droid / IzzyOnDroid submission and reproducible build verification
 
 ---
 

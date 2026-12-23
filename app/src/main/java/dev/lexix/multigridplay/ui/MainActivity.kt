@@ -1,6 +1,7 @@
 package dev.lexix.multigridplay.ui
 
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -8,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.OpenableColumns
+import android.view.KeyEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.SeekBar
@@ -21,20 +23,37 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.window.layout.FoldingFeature
+import androidx.window.layout.WindowInfoTracker
 import dev.lexix.multigridplay.R
+import dev.lexix.multigridplay.data.AppSettingsStore
+import dev.lexix.multigridplay.data.BookmarkStore
+import dev.lexix.multigridplay.data.FolderVideoScanner
 import dev.lexix.multigridplay.data.PlaybackResumeStore
+import dev.lexix.multigridplay.data.TimelineBookmark
 import dev.lexix.multigridplay.data.WorkspacePreset
 import dev.lexix.multigridplay.data.WorkspacePresetCodec
 import dev.lexix.multigridplay.data.WorkspacePresetStore
 import dev.lexix.multigridplay.databinding.ActivityMainBinding
 import dev.lexix.multigridplay.export.CollageExporter
+import dev.lexix.multigridplay.model.AppSettings
+import dev.lexix.multigridplay.model.AudioDuckingEnvelope
+import dev.lexix.multigridplay.model.FoldableHingeCalculator
+import dev.lexix.multigridplay.model.KeyboardShortcutMapper
 import dev.lexix.multigridplay.model.LayoutMode
 import dev.lexix.multigridplay.model.MultiPlayerState
+import dev.lexix.multigridplay.model.ShortcutAction
 import dev.lexix.multigridplay.model.SyncLockState
+import dev.lexix.multigridplay.model.TopBarTool
 import dev.lexix.multigridplay.model.VideoTransformState
 import dev.lexix.multigridplay.player.BackgroundAudioService
+import dev.lexix.multigridplay.player.MediaButtonController
 import dev.lexix.multigridplay.player.SlotPlayerHost
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,11 +64,19 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private lateinit var binding: ActivityMainBinding
     private lateinit var slotViews: List<VideoSlotView>
     private lateinit var playerHosts: MutableList<SlotPlayerHost>
+    private lateinit var settingsStore: AppSettingsStore
+    private lateinit var bookmarkStore: BookmarkStore
     private lateinit var resumeStore: PlaybackResumeStore
     private lateinit var presetStore: WorkspacePresetStore
     private lateinit var collageExporter: CollageExporter
+    private lateinit var mediaButtonController: MediaButtonController
 
+    private var settings: AppSettings = AppSettings()
     private var state: MultiPlayerState = MultiPlayerState()
+    private var duckingEnvelope: AudioDuckingEnvelope = AudioDuckingEnvelope()
+    private var lastDuckTickMs: Long = 0L
+    private var lastFoldHingeKey: String? = null
+
     private var pendingSinglePickSlot: Int = 0
     private var pendingSubtitlePickSlot: Int = 0
     private var pendingPlaylistPickSlot: Int = 0
@@ -69,8 +96,10 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         override fun run() {
             updateVisibleTimelines()
             enforceAbLoops()
-            val delay = if (state.slots.any { it.hasAbLoop && it.isPlaying }) AB_LOOP_TICK_MS else TIMELINE_TICK_MS
-            uiHandler.postDelayed(this, delay)
+            stepSmartAudioDucking()
+            val needsFastTick = state.audioDuckingLeadSlotIndex != null ||
+                state.slots.any { it.hasAbLoop && it.isPlaying }
+            uiHandler.postDelayed(this, if (needsFastTick) FAST_TICK_MS else TIMELINE_TICK_MS)
         }
     }
 
@@ -81,8 +110,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             if (uri != null) {
                 IntentMediaExtractor.takePersistableReadPermission(contentResolver, uri)
                 saveSlotResumePosition(pendingSinglePickSlot)
-                val displayName = resolveDisplayName(uri)
-                updateState(state.assignSingle(pendingSinglePickSlot, uri.toString(), displayName))
+                updateState(state.assignSingle(pendingSinglePickSlot, uri.toString(), resolveDisplayName(uri)))
             }
         }
 
@@ -100,14 +128,23 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             }
         }
 
+    private val openFolderTreeLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { treeUri: Uri? ->
+            isLaunchingPicker = false
+            restorePickerPausedSlots()
+            if (treeUri != null) {
+                IntentMediaExtractor.takePersistableReadPermission(contentResolver, treeUri)
+                handlePickedFolderTree(treeUri)
+            }
+        }
+
     private val openSubtitleDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
             isLaunchingPicker = false
             restorePickerPausedSlots()
             if (uri != null) {
                 IntentMediaExtractor.takePersistableReadPermission(contentResolver, uri)
-                val displayName = resolveDisplayName(uri)
-                updateState(state.setExternalSubtitle(pendingSubtitlePickSlot, uri.toString(), displayName))
+                updateState(state.setExternalSubtitle(pendingSubtitlePickSlot, uri.toString(), resolveDisplayName(uri)))
             }
         }
 
@@ -127,11 +164,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private val createCollageDocumentLauncher =
         registerForActivityResult(ActivityResultContracts.CreateDocument("video/mp4")) { uri: Uri? ->
             isLaunchingPicker = false
-            if (uri != null) {
-                startCollageExportToUri(uri)
-            } else {
-                restorePickerPausedSlots()
-            }
+            if (uri != null) startCollageExportToUri(uri) else restorePickerPausedSlots()
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -142,9 +175,29 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         applySystemBarInsets()
 
+        settingsStore = AppSettingsStore(this)
+        bookmarkStore = BookmarkStore(this)
         resumeStore = PlaybackResumeStore(this)
         presetStore = WorkspacePresetStore(this)
         collageExporter = CollageExporter(this)
+        settings = settingsStore.load()
+
+        mediaButtonController = MediaButtonController(
+            context = this,
+            onHeadsetDisconnected = {
+                if (state.hasAnyVisiblePlaying()) {
+                    updateState(state.setAllVisiblePlaying(false))
+                    Toast.makeText(this, R.string.headset_paused_toast, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onPlayAll = {
+                if (state.syncLock.isLocked) alignLockedSlotsToAnchor()
+                updateState(state.setAllVisiblePlaying(true))
+            },
+            onPauseAll = { updateState(state.setAllVisiblePlaying(false)) },
+            onJumpForward = { performMasterJump(10_000L) },
+            onJumpBackward = { performMasterJump(-10_000L) }
+        )
 
         slotViews = listOf(
             binding.slot0, binding.slot1, binding.slot2,
@@ -172,9 +225,11 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         setupTouchLockListeners()
         setupDividerDragListeners()
         setupBackNavigation()
+        observeFoldablePosture()
 
-        val initialMode = if (isLandscape()) LayoutMode.DUAL_HORIZONTAL else LayoutMode.DUAL_VERTICAL
-        state = state.withLayoutMode(initialMode)
+        val initialMode = settings.defaultLayoutMode(isLandscape())
+        state = state.withLayoutMode(initialMode).applyDefaultLoopToEmptySlots(settings.defaultLoopEnabled)
+        applySettingsToUi()
         GridConstraintApplier.applyGridConstraints(binding, state)
         GridConstraintApplier.applyGuidelineRatios(binding, state)
         updateState(state)
@@ -224,6 +279,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     override fun onDestroy() {
         uiHandler.removeCallbacks(timelineTicker)
+        mediaButtonController.release()
         collageExporter.cancel()
         activeExportDialog?.dismiss()
         BackgroundAudioService.stop(this)
@@ -235,8 +291,66 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         super.onConfigurationChanged(newConfig)
         val landscape = newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE
         val adapted = state.adaptOrientation(landscape)
-        if (adapted != state) {
-            updateState(adapted)
+        if (adapted != state) updateState(adapted)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (state.isTouchLocked) return super.onKeyDown(keyCode, event)
+        val action = KeyboardShortcutMapper.mapKey(keyCode, event?.isShiftPressed == true)
+            ?: return super.onKeyDown(keyCode, event)
+        executeKeyboardShortcut(action)
+        return true
+    }
+
+    private fun executeKeyboardShortcut(action: ShortcutAction) {
+        when (action) {
+            ShortcutAction.PlayPauseAll -> updateState(state.setAllVisiblePlaying(!state.hasAnyVisiblePlaying()))
+            is ShortcutAction.MasterJump -> performMasterJump(action.deltaMs)
+            ShortcutAction.ToggleMasterMute -> updateState(state.toggleMasterMute())
+            ShortcutAction.ToggleFullscreen -> updateState(state.withImmersive(!state.isImmersive))
+            ShortcutAction.ToggleTouchLock -> enableTouchLock()
+            ShortcutAction.ToggleCompareWipe -> toggleCompareWipeWithCheck()
+            ShortcutAction.ToggleMasterBar -> updateState(state.toggleMasterSeekVisible())
+            ShortcutAction.RestartAll -> restartAllVisible()
+            is ShortcutAction.StepGlobalSpeed -> updateState(state.stepAllVisibleSpeed(action.direction))
+            is ShortcutAction.SwitchLayoutCount -> {
+                val mode = settings.copy(defaultLayoutCount = action.count).defaultLayoutMode(isLandscape())
+                updateState(state.withLayoutMode(mode))
+            }
+        }
+    }
+
+    private fun observeFoldablePosture() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WindowInfoTracker.getOrCreate(this@MainActivity)
+                    .windowLayoutInfo(this@MainActivity)
+                    .collect { info ->
+                        val fold = info.displayFeatures
+                            .filterIsInstance<FoldingFeature>()
+                            .firstOrNull { it.isSeparating || it.state == FoldingFeature.State.HALF_OPENED }
+                        if (fold == null) {
+                            lastFoldHingeKey = null
+                            return@collect
+                        }
+                        val isVerticalHinge = fold.orientation == FoldingFeature.Orientation.VERTICAL
+                        val containerW = binding.slotContainer.width
+                        val containerH = binding.slotContainer.height
+                        val hingeCenter = if (isVerticalHinge) fold.bounds.centerX() else fold.bounds.centerY()
+                        val containerSpan = if (isVerticalHinge) containerW else containerH
+                        val rec = FoldableHingeCalculator.computeHingeSplit(isVerticalHinge, hingeCenter, containerSpan)
+                            ?: return@collect
+                        val key = "${rec.layoutMode.name}:${(rec.splitRatio * 100).toInt()}"
+                        if (key != lastFoldHingeKey && (state.layoutMode.isDual || state.layoutMode == LayoutMode.SINGLE)) {
+                            lastFoldHingeKey = key
+                            val updated = state
+                                .withLayoutMode(rec.layoutMode)
+                                .withSplitRatios(state.splitRatios.withDualRatio(rec.splitRatio))
+                            updateState(updated)
+                            Toast.makeText(this@MainActivity, R.string.foldable_hinge_toast, Toast.LENGTH_SHORT).show()
+                        }
+                    }
+            }
         }
     }
 
@@ -248,6 +362,26 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             uri.toString() to resolveDisplayName(uri)
         }
         updateState(state.assignMultiple(items, preferHorizontal = isLandscape()))
+    }
+
+    private fun handlePickedFolderTree(treeUri: Uri) {
+        val videos = FolderVideoScanner.scanVideosInTree(contentResolver, treeUri)
+        if (videos.isEmpty()) {
+            Toast.makeText(this, R.string.folder_fill_empty, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val options = arrayOf(
+            getString(R.string.folder_fill_ordered),
+            getString(R.string.folder_fill_shuffled)
+        )
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.folder_fill_dialog_title, videos.size))
+            .setItems(options) { _, which ->
+                saveAllLoadedResumePositions()
+                val list = if (which == 1) videos.shuffled() else videos
+                updateState(state.assignMultiple(list.take(MultiPlayerState.MAX_SLOTS), preferHorizontal = isLandscape()))
+            }
+            .show()
     }
 
     // region VideoSlotView.Callbacks
@@ -266,9 +400,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         if (state.syncLock.isSlotLocked(slotIndex)) {
             if (nextPlaying) alignLockedSlotsToAnchor()
             var next = state
-            state.syncLock.offsetsMs.keys.forEach { lockedIdx ->
-                next = next.setPlaying(lockedIdx, nextPlaying)
-            }
+            state.syncLock.offsetsMs.keys.forEach { next = next.setPlaying(it, nextPlaying) }
             updateState(next)
             return
         }
@@ -289,8 +421,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     override fun onRelativeSeek(slotIndex: Int, deltaMs: Long) {
         val host = playerHosts.getOrNull(slotIndex) ?: return
-        val target = SyncLockState.clampPosition(host.currentPositionMs() + deltaMs, host.durationMs())
-        onSeekTo(slotIndex, target)
+        onSeekTo(slotIndex, SyncLockState.clampPosition(host.currentPositionMs() + deltaMs, host.durationMs()))
     }
 
     override fun onVolumeChanged(slotIndex: Int, volume: Float) = updateState(state.setVolume(slotIndex, volume))
@@ -326,11 +457,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     override fun onSwapTargetTapped(slotIndex: Int) {
         val source = state.swapSourceSlotIndex ?: return
-        if (source == slotIndex) {
-            updateState(state.cancelSwap())
-            return
-        }
-        performZeroReloadSwap(source, slotIndex)
+        if (source == slotIndex) updateState(state.cancelSwap()) else performZeroReloadSwap(source, slotIndex)
     }
 
     override fun onToggleSolo(slotIndex: Int) = updateState(state.toggleSolo(slotIndex))
@@ -378,6 +505,17 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             slotIndex = slotIndex,
             host = playerHosts[slotIndex],
             delayProvider = { state.slots[slotIndex].audioDelayMs },
+            isDuckLeadProvider = { state.audioDuckingLeadSlotIndex == slotIndex },
+            onToggleDuckLead = {
+                val next = state.toggleAudioDuckingLead(slotIndex)
+                updateState(next)
+                if (next.audioDuckingLeadSlotIndex == slotIndex) {
+                    Toast.makeText(this, getString(R.string.duck_lead_on_toast, slotIndex + 1), Toast.LENGTH_SHORT).show()
+                } else {
+                    resetAllDuckMultipliers()
+                    Toast.makeText(this, R.string.duck_lead_off_toast, Toast.LENGTH_SHORT).show()
+                }
+            },
             onSelectAudioTrack = { choice -> playerHosts[slotIndex].selectAudioTrack(choice) },
             onNudgeDelay = { delta -> updateState(state.nudgeSlotAudioDelay(slotIndex, delta)) },
             onResetDelay = { updateState(state.setSlotAudioDelay(slotIndex, 0L)) }
@@ -435,6 +573,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 when {
                     state.isTouchLocked -> Toast.makeText(this@MainActivity, R.string.touch_locked_toast, Toast.LENGTH_SHORT).show()
                     state.swapSourceSlotIndex != null -> updateState(state.cancelSwap())
+                    state.isCompareWipeMode -> updateState(state.toggleCompareWipeMode())
                     state.isImmersive -> updateState(state.withImmersive(false))
                     state.soloSlotIndex != null -> updateState(state.exitSolo())
                     else -> {
@@ -462,6 +601,12 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnFlipLayout.setOnClickListener { updateState(state.cycleLayoutVariant(preferHorizontal = isLandscape())) }
         binding.btnExitSolo.setOnClickListener { updateState(state.exitSolo()) }
         binding.btnAudioSoloBadge.setOnClickListener { updateState(state.clearAudioSolo()) }
+        binding.btnAudioDuckBadge.setOnClickListener {
+            updateState(state.clearAudioDuckingLead())
+            resetAllDuckMultipliers()
+            Toast.makeText(this, R.string.duck_lead_off_toast, Toast.LENGTH_SHORT).show()
+        }
+        binding.btnCompareWipeBadge.setOnClickListener { updateState(state.toggleCompareWipeMode()) }
         binding.btnPickMulti.setOnClickListener {
             isLaunchingPicker = true
             openMultipleDocumentsLauncher.launch(arrayOf("video/*"))
@@ -474,34 +619,103 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnSyncAll.setOnClickListener { restartAllVisible() }
         binding.btnMasterMute.setOnClickListener { updateState(state.toggleMasterMute()) }
         binding.btnMasterSeek.setOnClickListener { updateState(state.toggleMasterSeekVisible()) }
-        binding.btnSyncLock.setOnClickListener {
-            if (state.syncLock.isLocked) showSyncOffsetDialog() else lockSyncOffsetsFromCurrentPositions(openMasterBar = true)
-        }
+        binding.btnSyncLock.setOnClickListener { onSyncLockClicked() }
         binding.btnPresets.setOnClickListener { showWorkspacePresetDialog() }
-        binding.btnTouchLock.setOnClickListener {
-            updateState(state.withTouchLocked(true))
-            Toast.makeText(this, R.string.touch_locked_toast, Toast.LENGTH_SHORT).show()
-        }
-        binding.btnBgAudio.setOnClickListener {
-            val nextEnabled = !state.isBackgroundAudioEnabled
-            updateState(state.withBackgroundAudioEnabled(nextEnabled))
-            Toast.makeText(
-                this,
-                if (nextEnabled) R.string.bg_audio_on_toast else R.string.bg_audio_off_toast,
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+        binding.btnBookmarks.setOnClickListener { showBookmarksDialog() }
+        binding.btnCompareWipe.setOnClickListener { toggleCompareWipeWithCheck() }
+        binding.btnFolderFill.setOnClickListener { launchFolderFillPicker() }
+        binding.btnTouchLock.setOnClickListener { enableTouchLock() }
+        binding.btnBgAudio.setOnClickListener { toggleBackgroundAudioWithToast() }
         binding.btnExportCollage.setOnClickListener { launchCollageExportPicker() }
         binding.btnImmersive.setOnClickListener { updateState(state.withImmersive(true)) }
+        binding.btnMoreTools.setOnClickListener { showToolsMenu() }
         binding.btnRestoreBar.setOnClickListener { updateState(state.withImmersive(false)) }
         binding.swapBanner.setOnClickListener { updateState(state.cancelSwap()) }
-        binding.btnPrivacy.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle(R.string.privacy_title)
-                .setMessage(R.string.privacy_body)
-                .setPositiveButton(R.string.ok, null)
-                .show()
+        binding.btnPrivacy.setOnClickListener { showPrivacyDialog() }
+    }
+
+    private fun showToolsMenu() {
+        ToolsDrawerDialog.show(
+            context = this,
+            state = state,
+            actions = ToolsDrawerDialog.Actions(
+                onToggleMasterMute = { updateState(state.toggleMasterMute()) },
+                onToggleMasterSeek = { updateState(state.toggleMasterSeekVisible()) },
+                onSyncLock = { onSyncLockClicked() },
+                onToggleCompareWipe = { toggleCompareWipeWithCheck() },
+                onFolderFill = { launchFolderFillPicker() },
+                onOpenBookmarks = { showBookmarksDialog() },
+                onOpenPresets = { showWorkspacePresetDialog() },
+                onTouchLock = { enableTouchLock() },
+                onToggleBgAudio = { toggleBackgroundAudioWithToast() },
+                onExportCollage = { launchCollageExportPicker() },
+                onImmersive = { updateState(state.withImmersive(true)) },
+                onOpenSettings = { showSettingsDialog() },
+                onOpenPrivacy = { showPrivacyDialog() }
+            )
+        )
+    }
+
+    private fun showSettingsDialog() {
+        SettingsDialog.show(
+            context = this,
+            settingsProvider = { settings },
+            onSettingsChanged = { updated ->
+                settings = updated
+                settingsStore.save(updated)
+                state = state.applyDefaultLoopToEmptySlots(updated.defaultLoopEnabled)
+                applySettingsToUi()
+                renderBars()
+            }
+        )
+    }
+
+    private fun applySettingsToUi() {
+        mediaButtonController.applyPreferences(
+            pauseOnHeadsetDisconnect = settings.pauseOnHeadsetDisconnect,
+            mediaButtonsEnabled = settings.mediaButtonsEnabled
+        )
+        slotViews.forEach {
+            it.applyPreferences(settings.doubleTapSeekSeconds, settings.subtitleFontFraction, settings.accentTheme)
         }
+        val accentColor = ThemeAccentHelper.resolveAccentColor(this, settings.accentTheme)
+        binding.seekMaster.progressTintList = ColorStateList.valueOf(accentColor)
+    }
+
+    private fun showPrivacyDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.privacy_title)
+            .setMessage(R.string.privacy_body)
+            .setPositiveButton(R.string.ok, null)
+            .show()
+    }
+
+    private fun onSyncLockClicked() {
+        if (state.syncLock.isLocked) showSyncOffsetDialog() else lockSyncOffsetsFromCurrentPositions(openMasterBar = true)
+    }
+
+    private fun toggleCompareWipeWithCheck() {
+        if (!state.isCompareWipeMode && (!state.slots[0].hasMedia || !state.slots[1].hasMedia)) {
+            Toast.makeText(this, R.string.compare_wipe_need_two, Toast.LENGTH_SHORT).show()
+            return
+        }
+        updateState(state.toggleCompareWipeMode())
+    }
+
+    private fun launchFolderFillPicker() {
+        isLaunchingPicker = true
+        openFolderTreeLauncher.launch(null)
+    }
+
+    private fun enableTouchLock() {
+        updateState(state.withTouchLocked(true))
+        Toast.makeText(this, R.string.touch_locked_toast, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun toggleBackgroundAudioWithToast() {
+        val nextEnabled = !state.isBackgroundAudioEnabled
+        updateState(state.withBackgroundAudioEnabled(nextEnabled))
+        Toast.makeText(this, if (nextEnabled) R.string.bg_audio_on_toast else R.string.bg_audio_off_toast, Toast.LENGTH_SHORT).show()
     }
 
     private fun setupMasterBarListeners() {
@@ -542,9 +756,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {
                 isUserSeekingMaster = false
                 val progress = seekBar?.progress ?: 0
-                if (currentMasterDurationMs > 0L) {
-                    performMasterScrub((currentMasterDurationMs * progress) / 1000L)
-                }
+                if (currentMasterDurationMs > 0L) performMasterScrub((currentMasterDurationMs * progress) / 1000L)
             }
         })
     }
@@ -575,9 +787,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         if (state.syncLock.isLocked) {
             val anchorStart = state.syncLock.computeSyncedStartAnchorMs()
             val targets = state.syncLock.computeSyncedTargets(anchorStart, collectDurations())
-            state.visibleLoadedSlotIndices().forEach { idx ->
-                playerHosts[idx].seekTo(targets[idx] ?: 0L)
-            }
+            state.visibleLoadedSlotIndices().forEach { idx -> playerHosts[idx].seekTo(targets[idx] ?: 0L) }
             lastDriftCorrectionMs = SystemClock.uptimeMillis()
         } else {
             state.visibleLoadedSlotIndices().forEach { playerHosts[it].seekToStart() }
@@ -653,6 +863,42 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         )
     }
 
+    private fun showBookmarksDialog() {
+        BookmarksDialog.show(
+            context = this,
+            bookmarksProvider = { bookmarkStore.loadAll() },
+            onAddBookmarkNow = { rawLabel ->
+                val visibleLoaded = state.visibleLoadedSlotIndices()
+                if (visibleLoaded.isEmpty()) {
+                    Toast.makeText(this, R.string.bookmarks_need_media, Toast.LENGTH_SHORT).show()
+                } else {
+                    val posMap = visibleLoaded.associateWith { playerHosts[it].currentPositionMs() }
+                    val fallbackLabel = MultiPlayerState.formatTimeMs(posMap.values.firstOrNull() ?: 0L)
+                    bookmarkStore.add(
+                        TimelineBookmark(
+                            id = "bm_${System.currentTimeMillis()}",
+                            label = rawLabel.ifBlank { fallbackLabel },
+                            createdAtMs = System.currentTimeMillis(),
+                            slotPositionsMs = posMap
+                        )
+                    )
+                    Toast.makeText(this, R.string.bookmarks_saved_toast, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onJumpToBookmark = { bm ->
+                val targets = bm.slotPositionsMs.filterKeys { idx ->
+                    idx in 0 until MultiPlayerState.MAX_SLOTS && state.slots[idx].hasMedia
+                }
+                seekSlots(targets)
+                lastDriftCorrectionMs = SystemClock.uptimeMillis()
+                updateVisibleTimelines()
+                Toast.makeText(this, getString(R.string.bookmarks_jumped_toast, bm.label), Toast.LENGTH_SHORT).show()
+            },
+            onDeleteBookmark = { id -> bookmarkStore.delete(id) },
+            onClearAll = { bookmarkStore.clearAll() }
+        )
+    }
+
     private fun showWorkspacePresetDialog() {
         WorkspacePresetDialog.show(
             context = this,
@@ -692,11 +938,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         pendingPresetSeekPositions.clear()
         pendingPresetSeekPositions.putAll(savedPositions)
         updateState(restoredState)
-        // Ensure already-loaded same URIs also jump to the preset's saved timestamp.
         savedPositions.forEach { (idx, posMs) ->
-            if (restoredState.slots[idx].hasMedia) {
-                playerHosts[idx].seekTo(posMs)
-            }
+            if (restoredState.slots[idx].hasMedia) playerHosts[idx].seekTo(posMs)
         }
         pendingPresetSeekPositions.clear()
         Toast.makeText(this, getString(R.string.presets_loaded_toast, preset.name), Toast.LENGTH_SHORT).show()
@@ -713,9 +956,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     }
 
     private fun startCollageExportToUri(targetUri: Uri) {
-        if (state.hasAnyVisiblePlaying()) {
-            updateState(state.setAllVisiblePlaying(false))
-        }
+        if (state.hasAnyVisiblePlaying()) updateState(state.setAllVisiblePlaying(false))
         val dialog = CollageExportDialog(this) { collageExporter.cancel() }
         activeExportDialog = dialog
         dialog.show()
@@ -734,21 +975,40 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 override fun onError(message: String) {
                     dialog.dismiss()
                     activeExportDialog = null
-                    Toast.makeText(
-                        this@MainActivity,
-                        getString(R.string.export_failed_toast, message),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.export_failed_toast, message), Toast.LENGTH_LONG).show()
                 }
             }
         )
     }
 
+    private fun stepSmartAudioDucking() {
+        val lead = state.audioDuckingLeadSlotIndex
+        if (lead == null || !state.slots[lead].hasMedia) {
+            resetAllDuckMultipliers()
+            return
+        }
+        val now = SystemClock.uptimeMillis()
+        val dt = if (lastDuckTickMs == 0L) FAST_TICK_MS else (now - lastDuckTickMs).coerceIn(20L, 500L)
+        lastDuckTickMs = now
+
+        val rms = if (state.slots[lead].isPlaying) playerHosts[lead].currentAudioRms() else 0f
+        duckingEnvelope = duckingEnvelope.step(rms, now, dt)
+
+        for (i in 0 until MultiPlayerState.MAX_SLOTS) {
+            playerHosts[i].setDuckMultiplier(if (i == lead) 1.0f else duckingEnvelope.currentNonLeadMultiplier)
+        }
+    }
+
+    private fun resetAllDuckMultipliers() {
+        duckingEnvelope = AudioDuckingEnvelope()
+        lastDuckTickMs = 0L
+        playerHosts.forEach { it.setDuckMultiplier(1.0f) }
+    }
+
     private fun alignSingleLockedSlotToAnchor(slotIdx: Int) {
         val lock = state.syncLock
         if (!lock.isSlotLocked(slotIdx)) return
-        val anchorPos = playerHosts[lock.anchorSlotIndex].currentPositionMs()
-        val targets = lock.computeSyncedTargets(anchorPos, collectDurations())
+        val targets = lock.computeSyncedTargets(playerHosts[lock.anchorSlotIndex].currentPositionMs(), collectDurations())
         targets[slotIdx]?.let { playerHosts[slotIdx].seekTo(it) }
         lastDriftCorrectionMs = SystemClock.uptimeMillis()
         updateVisibleTimelines()
@@ -757,8 +1017,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private fun alignLockedSlotsToAnchor() {
         val lock = state.syncLock
         if (!lock.isLocked) return
-        val anchorPos = playerHosts[lock.anchorSlotIndex].currentPositionMs()
-        val targets = lock.computeSyncedTargets(anchorPos, collectDurations())
+        val targets = lock.computeSyncedTargets(playerHosts[lock.anchorSlotIndex].currentPositionMs(), collectDurations())
         for ((slotIdx, target) in targets) {
             if (slotIdx == lock.anchorSlotIndex) continue
             if (kotlin.math.abs(playerHosts[slotIdx].currentPositionMs() - target) > ALIGN_BEFORE_PLAY_THRESHOLD_MS) {
@@ -789,9 +1048,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             val end = slot.abLoopEndMs
             if (slot.hasMedia && slot.isPlaying && start != null && end != null && end > start) {
                 val pos = playerHosts[idx].currentPositionMs()
-                if (pos >= end || pos < start - AB_LOOP_PRE_MARGIN_MS) {
-                    playerHosts[idx].seekTo(start)
-                }
+                if (pos >= end || pos < start - AB_LOOP_PRE_MARGIN_MS) playerHosts[idx].seekTo(start)
             }
         }
     }
@@ -803,31 +1060,25 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         (0 until MultiPlayerState.MAX_SLOTS).associateWith { playerHosts[it].durationMs() }
 
     private fun seekSlots(targets: Map<Int, Long>) {
-        for ((slotIdx, targetMs) in targets) {
-            playerHosts.getOrNull(slotIdx)?.seekTo(targetMs)
-        }
+        for ((slotIdx, targetMs) in targets) playerHosts.getOrNull(slotIdx)?.seekTo(targetMs)
     }
 
     private fun saveSlotResumePosition(slotIndex: Int) {
         val slot = state.slots.getOrNull(slotIndex) ?: return
-        if (!slot.hasMedia) return
-        resumeStore.savePosition(slot.uriString, playerHosts[slotIndex].currentPositionMs(), playerHosts[slotIndex].durationMs())
+        if (slot.hasMedia) {
+            resumeStore.savePosition(slot.uriString, playerHosts[slotIndex].currentPositionMs(), playerHosts[slotIndex].durationMs())
+        }
     }
 
     private fun saveAllLoadedResumePositions() {
-        for (i in 0 until MultiPlayerState.MAX_SLOTS) {
-            saveSlotResumePosition(i)
-        }
+        for (i in 0 until MultiPlayerState.MAX_SLOTS) saveSlotResumePosition(i)
     }
 
     private fun syncBadgeForSlot(slotIndex: Int): String? {
         val lock = state.syncLock
         if (!lock.isSlotLocked(slotIndex)) return null
-        return if (slotIndex == lock.anchorSlotIndex) {
-            getString(R.string.sync_tag_ref)
-        } else {
-            SyncLockState.formatOffsetMs(lock.offsetForSlot(slotIndex))
-        }
+        return if (slotIndex == lock.anchorSlotIndex) getString(R.string.sync_tag_ref)
+        else SyncLockState.formatOffsetMs(lock.offsetForSlot(slotIndex))
     }
 
     private fun setupDividerDragListeners() {
@@ -838,16 +1089,19 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 state = state.withSplitRatios(updated)
                 GridConstraintApplier.applyGuidelineRatios(binding, state)
             },
-            onResetCurrentMode = { updateState(state.resetSplitRatiosForCurrentMode()) }
+            onResetCurrentMode = { updateState(state.resetSplitRatiosForCurrentMode()) },
+            onWipeFractionChanged = { rawFraction ->
+                state = state.withCompareWipeFraction(rawFraction)
+                GridConstraintApplier.applyGuidelineRatios(binding, state)
+                binding.slot1.setWipeClipFraction(state.compareWipeFraction)
+            }
         )
     }
 
     private fun restorePickerPausedSlots() {
         if (resumeSlotsAfterPicker.isEmpty()) return
         var next = state
-        resumeSlotsAfterPicker.forEach { idx ->
-            if (next.slots[idx].hasMedia) next = next.setPlaying(idx, true)
-        }
+        resumeSlotsAfterPicker.forEach { idx -> if (next.slots[idx].hasMedia) next = next.setPlaying(idx, true) }
         resumeSlotsAfterPicker = emptySet()
         updateState(next)
     }
@@ -859,6 +1113,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             state = state.setPlaying(slotIndex, isPlaying)
             renderSingleSlotView(slotIndex)
             syncKeepScreenOn()
+            mediaButtonController.updatePlaybackState(state.hasAnyVisiblePlaying())
         }
     }
 
@@ -873,11 +1128,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private fun handleSlotMediaEnded(slotIndex: Int) {
         val slot = state.slots.getOrNull(slotIndex) ?: return
         if (!slot.hasMedia) return
-        // Clear finished video from resume store so future playback starts from 00:00.
         resumeStore.savePosition(slot.uriString, playerHosts[slotIndex].durationMs(), playerHosts[slotIndex].durationMs())
-        if (slot.hasPlaylist) {
-            updateState(state.advanceSlotPlaylist(slotIndex))
-        }
+        if (slot.hasPlaylist) updateState(state.advanceSlotPlaylist(slotIndex))
     }
 
     private fun renderSingleSlotView(slotIndex: Int) {
@@ -892,8 +1144,11 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     }
 
     private fun updateState(newState: MultiPlayerState) {
-        val layoutChanged = state.layoutMode != newState.layoutMode || state.soloSlotIndex != newState.soloSlotIndex
-        val ratiosChanged = state.splitRatios != newState.splitRatios
+        val layoutChanged = state.layoutMode != newState.layoutMode ||
+            state.soloSlotIndex != newState.soloSlotIndex ||
+            state.isCompareWipeMode != newState.isCompareWipeMode
+        val ratiosChanged = state.splitRatios != newState.splitRatios ||
+            state.compareWipeFraction != newState.compareWipeFraction
         val immersiveChanged = state.isImmersive != newState.isImmersive
         state = newState
 
@@ -901,6 +1156,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         if (layoutChanged) GridConstraintApplier.applyGridConstraints(binding, state)
         if (layoutChanged || ratiosChanged) GridConstraintApplier.applyGuidelineRatios(binding, state)
         if (immersiveChanged) applyImmersiveUi(state.isImmersive)
+
+        binding.slot1.setWipeClipFraction(if (state.isCompareWipeMode) state.compareWipeFraction else null)
 
         val isSolo = state.soloSlotIndex != null
         for (i in 0 until MultiPlayerState.MAX_SLOTS) {
@@ -916,34 +1173,68 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             )
         }
 
+        if (state.audioDuckingLeadSlotIndex == null) resetAllDuckMultipliers()
         syncKeepScreenOn()
+        mediaButtonController.updatePlaybackState(state.hasAnyVisiblePlaying())
         updateVisibleTimelines()
     }
 
     private fun renderBars() {
+        val theme = settings.accentTheme
         val inSolo = state.soloSlotIndex != null
-        binding.btnLayout1.setBackgroundResource(if (!inSolo && state.layoutMode == LayoutMode.SINGLE) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnLayout2.setBackgroundResource(if (!inSolo && state.layoutMode.isDual) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnLayout3.setBackgroundResource(if (!inSolo && state.layoutMode.isTriple) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnLayout4.setBackgroundResource(if (!inSolo && state.layoutMode.isQuad) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnLayout6.setBackgroundResource(if (!inSolo && state.layoutMode.isSix) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnLayout9.setBackgroundResource(if (!inSolo && state.layoutMode.isNine) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        val inWipe = state.isCompareWipeMode
 
-        binding.btnFlipLayout.visibility = if (!inSolo && state.layoutMode.hasVariants) View.VISIBLE else View.GONE
-        binding.btnFlipLayout.setBackgroundResource(if (!inSolo && state.layoutMode.isAsymmetricFocus) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        ThemeAccentHelper.applyPillState(binding.btnLayout1, !inSolo && !inWipe && state.layoutMode == LayoutMode.SINGLE, theme)
+        ThemeAccentHelper.applyPillState(binding.btnLayout2, !inSolo && !inWipe && state.layoutMode.isDual, theme)
+        ThemeAccentHelper.applyPillState(binding.btnLayout3, !inSolo && !inWipe && state.layoutMode.isTriple, theme)
+        ThemeAccentHelper.applyPillState(binding.btnLayout4, !inSolo && !inWipe && state.layoutMode.isQuad, theme)
+        ThemeAccentHelper.applyPillState(binding.btnLayout6, !inSolo && !inWipe && state.layoutMode.isSix, theme)
+        ThemeAccentHelper.applyPillState(binding.btnLayout9, !inSolo && !inWipe && state.layoutMode.isNine, theme)
+
+        binding.btnFlipLayout.visibility = if (!inSolo && !inWipe && state.layoutMode.hasVariants) View.VISIBLE else View.GONE
+        ThemeAccentHelper.applyPillState(binding.btnFlipLayout, !inSolo && !inWipe && state.layoutMode.isAsymmetricFocus, theme)
+
         binding.btnExitSolo.visibility = if (inSolo) View.VISIBLE else View.GONE
+        if (inSolo) ThemeAccentHelper.applyPillState(binding.btnExitSolo, true, theme)
 
         val audioSolo = state.audioSoloSlotIndex
         if (audioSolo != null) {
             binding.btnAudioSoloBadge.visibility = View.VISIBLE
             binding.txtAudioSoloBadge.text = getString(R.string.audio_solo_badge_format, audioSolo + 1)
+            ThemeAccentHelper.applyPillState(binding.btnAudioSoloBadge, true, theme)
         } else {
             binding.btnAudioSoloBadge.visibility = View.GONE
         }
 
+        val duckLead = state.audioDuckingLeadSlotIndex
+        if (duckLead != null) {
+            binding.btnAudioDuckBadge.visibility = View.VISIBLE
+            binding.btnAudioDuckBadge.text = getString(R.string.duck_lead_badge_format, duckLead + 1)
+            ThemeAccentHelper.applyPillState(binding.btnAudioDuckBadge, true, theme)
+        } else {
+            binding.btnAudioDuckBadge.visibility = View.GONE
+        }
+
+        binding.btnCompareWipeBadge.visibility = if (inWipe) View.VISIBLE else View.GONE
+        if (inWipe) ThemeAccentHelper.applyPillState(binding.btnCompareWipeBadge, true, theme)
+
+        // Apply customizable top-bar tool pinning (#40)
+        val pinned = settings.pinnedTopBarTools
+        binding.btnMasterMute.visibility = if (TopBarTool.MASTER_MUTE in pinned) View.VISIBLE else View.GONE
+        binding.btnMasterSeek.visibility = if (TopBarTool.MASTER_SEEK in pinned) View.VISIBLE else View.GONE
+        binding.btnSyncLock.visibility = if (TopBarTool.SYNC_LOCK in pinned) View.VISIBLE else View.GONE
+        binding.btnPresets.visibility = if (TopBarTool.PRESETS in pinned) View.VISIBLE else View.GONE
+        binding.btnBookmarks.visibility = if (TopBarTool.BOOKMARKS in pinned) View.VISIBLE else View.GONE
+        binding.btnCompareWipe.visibility = if (TopBarTool.COMPARE_WIPE in pinned) View.VISIBLE else View.GONE
+        binding.btnFolderFill.visibility = if (TopBarTool.FOLDER_FILL in pinned) View.VISIBLE else View.GONE
+        binding.btnTouchLock.visibility = if (TopBarTool.TOUCH_LOCK in pinned) View.VISIBLE else View.GONE
+        binding.btnBgAudio.visibility = if (TopBarTool.BG_AUDIO in pinned) View.VISIBLE else View.GONE
+        binding.btnExportCollage.visibility = if (TopBarTool.EXPORT_MP4 in pinned) View.VISIBLE else View.GONE
+        binding.btnImmersive.visibility = if (TopBarTool.FULLSCREEN in pinned) View.VISIBLE else View.GONE
+
         val masterMuted = state.isMasterMuted || state.masterVolume == 0f
         binding.btnMasterMute.setImageResource(if (masterMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on)
-        binding.btnMasterMute.setBackgroundResource(if (masterMuted) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        ThemeAccentHelper.applyPillState(binding.btnMasterMute, masterMuted, theme)
         binding.btnMasterBarMute.setImageResource(if (masterMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on)
         binding.btnMasterBarMute.setColorFilter(
             ContextCompat.getColor(this, if (masterMuted) R.color.accent_red else R.color.text_primary)
@@ -957,19 +1248,18 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.txtMasterVolumePercent.text = getString(R.string.volume_percent_format, masterPct)
 
         binding.btnGlobalSpeed.text = state.currentGlobalSpeedLabel()
-        binding.btnGlobalSpeed.setBackgroundResource(
-            if (state.currentGlobalSpeedLabel() != "1x") R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
-        )
+        ThemeAccentHelper.applyPillState(binding.btnGlobalSpeed, state.currentGlobalSpeedLabel() != "1x", theme)
 
-        binding.btnMasterSeek.setBackgroundResource(if (state.isMasterSeekVisible) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        ThemeAccentHelper.applyPillState(binding.btnMasterSeek, state.isMasterSeekVisible, theme)
         val syncLocked = state.syncLock.isLocked
-        binding.btnSyncLock.setBackgroundResource(if (syncLocked) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnMasterSyncLock.setBackgroundResource(if (syncLocked) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        ThemeAccentHelper.applyPillState(binding.btnSyncLock, syncLocked, theme)
+        ThemeAccentHelper.applyPillState(binding.btnMasterSyncLock, syncLocked, theme)
         binding.txtMasterSyncLock.setText(if (syncLocked) R.string.sync_lock_on else R.string.sync_lock_off)
         binding.btnSyncOffsets.visibility = if (syncLocked) View.VISIBLE else View.GONE
 
-        binding.btnBgAudio.setBackgroundResource(if (state.isBackgroundAudioEnabled) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
-        binding.btnTouchLock.setBackgroundResource(if (state.isTouchLocked) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        ThemeAccentHelper.applyPillState(binding.btnCompareWipe, inWipe, theme)
+        ThemeAccentHelper.applyPillState(binding.btnBgAudio, state.isBackgroundAudioEnabled, theme)
+        ThemeAccentHelper.applyPillState(binding.btnTouchLock, state.isTouchLocked, theme)
 
         val hideChrome = state.isImmersive || state.isTouchLocked
         binding.topBarScroll.visibility = if (hideChrome) View.GONE else View.VISIBLE
@@ -980,9 +1270,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnRestoreBar.visibility =
             if (state.isImmersive && !state.isTouchLocked && (anyControlsVisible || !state.hasAnyVisiblePlaying())) {
                 View.VISIBLE
-            } else {
-                View.GONE
-            }
+            } else View.GONE
         binding.swapBanner.visibility = if (state.swapSourceSlotIndex != null && !state.isTouchLocked) View.VISIBLE else View.GONE
     }
 
@@ -1005,11 +1293,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     }
 
     private fun syncKeepScreenOn() {
-        if (state.hasAnyVisiblePlaying()) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        }
+        if (state.hasAnyVisiblePlaying()) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun updateVisibleTimelines() {
@@ -1020,9 +1305,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 slotViews[idx].updateTimeline(host.currentPositionMs(), host.durationMs())
             }
         }
-        if (state.isMasterSeekVisible && !isUserSeekingMaster) {
-            updateMasterTimelineBar()
-        }
+        if (state.isMasterSeekVisible && !isUserSeekingMaster) updateMasterTimelineBar()
         maybeCorrectSyncDrift()
     }
 
@@ -1069,7 +1352,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     companion object {
         private const val TIMELINE_TICK_MS: Long = 250L
-        private const val AB_LOOP_TICK_MS: Long = 120L
+        private const val FAST_TICK_MS: Long = 100L
         private const val AB_LOOP_PRE_MARGIN_MS: Long = 200L
         private const val DRIFT_CORRECTION_COOLDOWN_MS: Long = 2_000L
         private const val ALIGN_BEFORE_PLAY_THRESHOLD_MS: Long = 200L

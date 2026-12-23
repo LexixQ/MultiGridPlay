@@ -58,6 +58,8 @@ class SlotPlayerHost(
     private var loadedUriString: String? = null
     private var loadedSubtitleUriString: String? = null
     private val boostProcessor = VolumeBoostAudioProcessor()
+    private var lastTargetOutputVolume: Float = 1.0f
+    private var currentDuckMultiplier: Float = 1.0f
 
     @Volatile
     private var audioDelayUs: Long = 0L
@@ -147,9 +149,8 @@ class SlotPlayerHost(
 
         audioDelayUs = state.audioDelayMs * 1_000L
 
-        val clampedOutput = outputVolume.coerceIn(0f, SlotState.MAX_VOLUME)
-        player.volume = clampedOutput.coerceIn(0f, 1f)
-        boostProcessor.setBoostGain(VolumeBoostAudioProcessor.boostGainForVolume(clampedOutput))
+        lastTargetOutputVolume = outputVolume.coerceIn(0f, SlotState.MAX_VOLUME)
+        applyEffectiveVolumeAndBoost(player)
 
         // Playlists advance on STATE_ENDED instead of looping a single clip forever.
         val repeatSingle = state.isLooping && !state.hasPlaylist
@@ -310,6 +311,24 @@ class SlotPlayerHost(
     fun durationMs(): Long {
         val dur = exoPlayer?.duration ?: C.TIME_UNSET
         return if (dur == C.TIME_UNSET || dur < 0L) 0L else dur
+    }
+
+    fun currentAudioRms(): Float {
+        val player = exoPlayer ?: return 0f
+        return if (player.isPlaying) boostProcessor.currentRmsLevel else 0f
+    }
+
+    fun setDuckMultiplier(multiplier: Float) {
+        val clamped = multiplier.coerceIn(0.05f, 1.0f)
+        if (kotlin.math.abs(clamped - currentDuckMultiplier) < 0.005f) return
+        currentDuckMultiplier = clamped
+        exoPlayer?.let { applyEffectiveVolumeAndBoost(it) }
+    }
+
+    private fun applyEffectiveVolumeAndBoost(player: ExoPlayer) {
+        val combined = (lastTargetOutputVolume * currentDuckMultiplier).coerceIn(0f, SlotState.MAX_VOLUME)
+        player.volume = combined.coerceIn(0f, 1f)
+        boostProcessor.setBoostGain(VolumeBoostAudioProcessor.boostGainForVolume(combined))
     }
 
     fun pauseForLifecycle() {

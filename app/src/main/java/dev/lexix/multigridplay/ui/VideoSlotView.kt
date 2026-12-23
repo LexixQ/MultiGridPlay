@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.GestureDetector
 import android.view.Gravity
@@ -21,6 +22,7 @@ import androidx.media3.ui.CaptionStyleCompat
 import androidx.media3.ui.PlayerView
 import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.databinding.ViewVideoSlotBinding
+import dev.lexix.multigridplay.model.AccentTheme
 import dev.lexix.multigridplay.model.MultiPlayerState
 import dev.lexix.multigridplay.model.SlotState
 import dev.lexix.multigridplay.model.VideoTransformState
@@ -71,6 +73,9 @@ class VideoSlotView @JvmOverloads constructor(
     private var isInSwapMode: Boolean = false
     private var hasLoadedMedia: Boolean = false
     private var currentTransform: VideoTransformState = VideoTransformState()
+    private var doubleTapSeekSec: Int = 5
+    private var wipeClipFraction: Float? = null
+    private var activeAccentTheme: AccentTheme = AccentTheme.NOTHING_RED
 
     private val hideHudRunnable = Runnable {
         binding.txtGestureHud.visibility = View.GONE
@@ -116,12 +121,18 @@ class VideoSlotView @JvmOverloads constructor(
                 val fracX = e.x / width.coerceAtLeast(1).toFloat()
                 when {
                     fracX < 0.35f -> {
-                        callbacks?.onRelativeSeek(slotIndex, -DOUBLE_TAP_SEEK_MS)
-                        showGestureHud(context.getString(R.string.gesture_seek_back), Gravity.CENTER_VERTICAL or Gravity.START)
+                        callbacks?.onRelativeSeek(slotIndex, -doubleTapSeekSec * 1_000L)
+                        showGestureHud(
+                            context.getString(R.string.gesture_seek_format, "-", doubleTapSeekSec),
+                            Gravity.CENTER_VERTICAL or Gravity.START
+                        )
                     }
                     fracX > 0.65f -> {
-                        callbacks?.onRelativeSeek(slotIndex, DOUBLE_TAP_SEEK_MS)
-                        showGestureHud(context.getString(R.string.gesture_seek_fwd), Gravity.CENTER_VERTICAL or Gravity.END)
+                        callbacks?.onRelativeSeek(slotIndex, doubleTapSeekSec * 1_000L)
+                        showGestureHud(
+                            context.getString(R.string.gesture_seek_format, "+", doubleTapSeekSec),
+                            Gravity.CENTER_VERTICAL or Gravity.END
+                        )
                     }
                     else -> {
                         if (currentTransform.isZoomed) {
@@ -182,6 +193,30 @@ class VideoSlotView @JvmOverloads constructor(
         super.onSizeChanged(w, h, oldw, oldh)
         if (hasLoadedMedia) {
             applyVideoTransform(currentTransform)
+        }
+        applyWipeClipBounds()
+    }
+
+    fun applyPreferences(doubleTapSec: Int, subtitleFontFraction: Float, accentTheme: AccentTheme) {
+        doubleTapSeekSec = doubleTapSec.coerceIn(3, 30)
+        activeAccentTheme = accentTheme
+        binding.playerView.subtitleView?.setFractionalTextSize(subtitleFontFraction)
+        val accentColor = ThemeAccentHelper.resolveAccentColor(context, accentTheme)
+        binding.seekPosition.progressTintList = ColorStateList.valueOf(accentColor)
+    }
+
+    fun setWipeClipFraction(fraction: Float?) {
+        wipeClipFraction = fraction?.coerceIn(0f, 1f)
+        applyWipeClipBounds()
+    }
+
+    private fun applyWipeClipBounds() {
+        val frac = wipeClipFraction
+        if (frac == null || width <= 0 || height <= 0) {
+            clipBounds = null
+        } else {
+            val cutX = (width * frac).toInt().coerceIn(0, width)
+            clipBounds = Rect(cutX, 0, width, height)
         }
     }
 

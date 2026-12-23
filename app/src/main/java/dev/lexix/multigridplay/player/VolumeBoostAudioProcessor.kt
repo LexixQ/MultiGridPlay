@@ -7,20 +7,23 @@ import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * Per-slot software PCM gain processor enabling independent 100%–200% volume boost
- * without Android AudioEffect/LoudnessEnhancer HAL incompatibilities.
- *
- * When gain is <= 1.0x (volume <= 100%), frames pass through bit-identically with zero scaling.
- * Above 1.0x, a smooth C1 soft-knee limiter above 0.85 prevents harsh digital clipping.
+ * Per-slot software PCM gain processor enabling:
+ * 1) Independent 100%–200% volume boost (+12 dB soft-knee limiter, bit-exact pass-through <= 100%).
+ * 2) Lightweight subsampled RMS metering for opt-in Smart Audio Ducking (#38).
  */
 @UnstableApi
 class VolumeBoostAudioProcessor : BaseAudioProcessor() {
 
     @Volatile
     private var linearGain: Float = 1.0f
+
+    @Volatile
+    var currentRmsLevel: Float = 0f
+        private set
 
     fun setBoostGain(gain: Float) {
         linearGain = gain.coerceIn(1.0f, MAX_LINEAR_GAIN)
@@ -33,9 +36,20 @@ class VolumeBoostAudioProcessor : BaseAudioProcessor() {
         }
     }
 
+    override fun onFlush() {
+        currentRmsLevel = 0f
+    }
+
+    override fun onReset() {
+        currentRmsLevel = 0f
+    }
+
     override fun queueInput(inputBuffer: ByteBuffer) {
         val remaining = inputBuffer.remaining()
         if (remaining <= 0) return
+
+        // Measure subsampled pre-gain RMS before draining inputBuffer.
+        currentRmsLevel = computeSubsampledRms(inputBuffer, inputAudioFormat.encoding)
 
         val gain = linearGain
         val output = replaceOutputBuffer(remaining)
@@ -52,6 +66,40 @@ class VolumeBoostAudioProcessor : BaseAudioProcessor() {
             else -> output.put(inputBuffer)
         }
         output.flip()
+    }
+
+    private fun computeSubsampledRms(buffer: ByteBuffer, encoding: Int): Float {
+        val startPos = buffer.position()
+        val limit = buffer.limit()
+        var sumSq = 0.0
+        var count = 0
+
+        when (encoding) {
+            C.ENCODING_PCM_16BIT -> {
+                var pos = startPos
+                while (pos + 2 <= limit) {
+                    val sample = buffer.getShort(pos) / 32768.0
+                    sumSq += sample * sample
+                    count++
+                    pos += 16 // sample every 8th 16-bit value for negligible CPU cost
+                }
+            }
+            C.ENCODING_PCM_FLOAT -> {
+                var pos = startPos
+                while (pos + 4 <= limit) {
+                    val raw = buffer.getFloat(pos)
+                    if (raw.isFinite()) {
+                        val s = raw.toDouble()
+                        sumSq += s * s
+                        count++
+                    }
+                    pos += 32
+                }
+            }
+            else -> return 0f
+        }
+        if (count <= 0) return 0f
+        return sqrt(sumSq / count.toDouble()).toFloat().coerceIn(0f, 1f)
     }
 
     private fun processPcm16(input: ByteBuffer, output: ByteBuffer, gain: Float) {
@@ -85,20 +133,12 @@ class VolumeBoostAudioProcessor : BaseAudioProcessor() {
         private const val SOFT_KNEE_THRESHOLD: Float = 0.85f
         private const val SOFT_KNEE_HEADROOM: Float = 0.15f
 
-        /**
-         * Maps user-facing volume [0.0..2.0] (0%..200%) to software pre-gain [1.0..4.0] (0 dB..+12 dB).
-         * Volumes at or below 100% return 1.0f (handled solely by ExoPlayer track volume).
-         */
         fun boostGainForVolume(volume: Float): Float {
             if (volume <= 1.0f) return 1.0f
             val boostFraction = (volume - 1.0f).coerceIn(0f, 1f)
             return 1.0f + (MAX_LINEAR_GAIN - 1.0f) * boostFraction
         }
 
-        /**
-         * Applies linear gain with C1-continuous soft-knee saturation above 0.85f,
-         * keeping output strictly within [-1.0f, 1.0f] while giving quiet speech full boost.
-         */
         fun applyGainSoftLimit(sample: Float, gain: Float): Float {
             if (!sample.isFinite()) return 0f
             val amplified = sample * gain

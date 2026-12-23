@@ -14,6 +14,10 @@ import dev.lexix.multigridplay.model.MultiPlayerState
 object GridConstraintApplier {
 
     fun applyGuidelineRatios(binding: ActivityMainBinding, state: MultiPlayerState) {
+        if (state.isCompareWipeMode) {
+            binding.guideVPrimary.setGuidelinePercent(state.compareWipeFraction)
+            return
+        }
         val r = state.splitRatios
         when (state.layoutMode) {
             LayoutMode.DUAL_VERTICAL -> binding.guideHPrimary.setGuidelinePercent(r.dualRatio)
@@ -77,10 +81,14 @@ object GridConstraintApplier {
             set.setVisibility(id, View.GONE)
         }
 
-        val dividerIds = intArrayOf(R.id.dividerH1, R.id.dividerH2, R.id.dividerV1, R.id.dividerV2)
+        val dividerIds = intArrayOf(
+            R.id.dividerH1, R.id.dividerH2, R.id.dividerV1, R.id.dividerV2,
+            R.id.dividerWipe, R.id.wipeLabelsRow
+        )
         dividerIds.forEach { id ->
             set.setVisibility(id, View.GONE)
         }
+        binding.slot1.elevation = 0f
         // Reset divider spans to full container before narrowing in focus layouts
         set.connect(R.id.dividerH1, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
         set.connect(R.id.dividerH1, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
@@ -90,6 +98,12 @@ object GridConstraintApplier {
         val solo = state.soloSlotIndex
         if (solo != null) {
             constrainFull(set, slotIds[solo])
+        } else if (state.isCompareWipeMode) {
+            constrainFull(set, slotIds[0])
+            constrainFull(set, slotIds[1])
+            binding.slot1.elevation = 2f
+            set.setVisibility(R.id.dividerWipe, View.VISIBLE)
+            set.setVisibility(R.id.wipeLabelsRow, View.VISIBLE)
         } else {
             when (state.layoutMode) {
                 LayoutMode.SINGLE -> {

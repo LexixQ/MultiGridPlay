@@ -1,0 +1,11 @@
+MultiGridPlay, yerleşik çoklu ses desteği olmayan Android cihazlar (Nothing OS, Google Pixel, AOSP ROM'lar) için geliştirilmiş tamamen çevrimdışı, reklamsız ve açık kaynaklı çoklu video oynatıcıdır.
+
+1, 2, 3, 4, 6 veya 9 yerel videoyu birbirini durdurmadan ve sesleri kesilmeden aynı anda oynatın.
+
+Öne Çıkan Özellikler:
+• Esnek ve Geniş Izgaralar: 1, 2, 3, 4, 6 (2×3 / 3×2) ve 9 (3×3) düzenleri, asimetrik 1+2 ve 1+3 odaklı modlar, sürüklenebilir ayırıcılar, kesintisiz bölme takası ve Perde Karşılaştırma (Split-Wipe) modu.
+• Bağımsız Ses Miksajı: Bölme başına %0–%200 yazılımsal Ses Yükseltici, Sessiz hafızası, tek tık Ses Odaklama (Audio Solo), isteğe bağlı Akıllı Ses Önceliği (Audio Ducking), Ana Sustur/Ana Ses, çoklu ses izi seçimi ve canlı ±ms ses gecikmesi.
+• Hassas Oynatma ve Senkron: Toplu Zaman Çubuğu (±5s/±10s), Çoklu Kamera Ofset Kilidi (±0.2s/±1s ince ayar), Zaman İşaretleri, kare kare ilerleme (-1f/+1f), A–B döngüsü ve 0.25x–4x toplu hız eşitleme.
+• Görüntü ve Jestler: Parmakla yakınlaştırma (1x–4x) ve kaydırma, 90° döndürme, yatay/dikey ayna, çift dokunma jestleri ve Dokunma Kilidi.
+• Oynatma Listesi, Oturum ve Dışa Aktarma: Bölme başına oynatma listesi/karışık mod, klasörden otomatik doldurma, Android Paylaş menüsü desteği, Oturum Kayıtları, kaldığı yerden devam etme, isteğe bağlı Arka Plan Sesi ve çevrimdışı Media3 kolaj MP4 dışa aktarma.
+• Gizlilik Öncelikli: İnternet izni yok, reklam ve izleyici yok, yalnızca seçtiğiniz dosyalara erişim.

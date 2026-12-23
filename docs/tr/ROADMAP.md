@@ -9,6 +9,18 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 ---
 
+## `v0.2.1` — Sade Üst Çubuk, Ayarlar, Akıllı Ses Önceliği, Perde Kıyaslama, Katlanabilir Ekran ve Fastlane (Yayınlandı)
+- [x] Tek noktada `⋯ Araçlar` menüsü ve Ayarlar'dan özelleştirilebilir sabit üst çubuk kısayolları
+- [x] Uygulama içi Ayarlar penceresi (Material You dahil canlı tema vurguları, çift dokunma süresi, açılış düzeni, altyazı boyutu, varsayılan döngü)
+- [x] İsteğe bağlı kulaklık çıkınca otomatik duraklatma (`ACTION_AUDIO_BECOMING_NOISY`) ve kulaklık/kilit ekranı medya tuşları (`MediaSession`)
+- [x] İsteğe bağlı Akıllı Ses Önceliği (Smart Audio Ducking: seçili ana bölme konuşurken diğerlerini yumuşakça kısma)
+- [x] Bölme 1 ve Bölme 2 için sürüklenebilir Perde Karşılaştırma (Split-Wipe) öncesi/sonrası modu
+- [x] SAF klasör seçerek otomatik doldurma (`OpenDocumentTree`, sıralı veya karışık), Zaman İşaretleri (Bookmarks) ve genişletilmiş `0.25x`–`4x` hız aralığı
+- [x] Katlanabilir ekran menteşe hizalamalı bölme (`Jetpack WindowManager`) ve donanım klavye / D-Pad kısayolları
+- [x] F-Droid / IzzyOnDroid yayın hazırlığı için Fastlane meta verileri (`en-US` ve `tr-TR` açıklamalar, sürüm notları ve ekran görüntüleri)
+
+---
+
 ## `v0.2.0` — Geniş Izgara, Jestler, Oynatma Listesi, Oturum Kaydı, Arka Plan Sesi ve Kolaj Dışa Aktarma (Yayınlandı)
 - [x] Bölme başına parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma, 90° döndürme ve yatay/dikey ayna çevirme
 - [x] Sürüklenebilir ayırıcılı 6'lı (`2×3` / `3×2`) ve 9'lu (`3×3`) ızgara düzenleri
@@ -55,10 +67,9 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 Sonraki sürümlerde eklenecek öncelikler bu listeden seçilip GitHub Milestones ile planlanacaktır.
 
-### Araçlar ve Tanılama
-- [ ] Tek bölme veya tüm ızgara için anlık kare görüntüsü (Snapshot) kaydetme
-- [ ] İsteğe bağlı bölme parlaklık / görsel ayar
-- [ ] İsteğe bağlı teknik bilgi katmanı (çözünürlük, FPS, donanım/yazılım kod çözücü göstergesi)
+### Topluluk ve Dil Desteği
+- [ ] Uygulama arayüzü için ek dil çevirileri (Almanca, İspanyolca, Fransızca, Rusça, Japonca vb. — ana dokümantasyon İngilizce ve Türkçe olarak korunur)
+- [ ] F-Droid / IzzyOnDroid topluluk başvurusu ve tekrarlanabilir derleme doğrulaması
 
 ---
 

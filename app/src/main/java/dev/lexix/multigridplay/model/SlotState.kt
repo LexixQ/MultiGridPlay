@@ -59,7 +59,7 @@ data class SlotState(
         const val MAX_VOLUME_PERCENT: Int = 200
         const val MAX_AUDIO_DELAY_MS: Long = 2_000L
         const val MIN_AB_SPAN_MS: Long = 300L
-        val SPEED_STEPS: List<Float> = listOf(0.5f, 1.0f, 1.25f, 1.5f, 2.0f)
+        val SPEED_STEPS: List<Float> = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f, 4.0f)
 
         fun formatSpeed(speed: Float): String {
             return if (speed % 1f == 0f) {

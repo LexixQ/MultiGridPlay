@@ -44,30 +44,31 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 
 ---
 
-## Özellikler (`v0.2.0`)
+## Özellikler (`v0.2.1`)
 
-- **Esnek, Asimetrik ve Geniş Izgara Düzenleri (`1` / `2` / `3` / `4` / `6` / `9`):**
+- **Esnek, Asimetrik, Geniş Izgara ve Karşılaştırma Modları (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Tek tam ekran bölme
   - `2` — İkili bölme (üst-alt veya yan-yana)
   - `3` — Üçlü eşit bölme **veya** asimetrik **1 büyük + 2 küçük** odaklı düzen
   - `4` — 2×2 dörtlü ızgara **veya** asimetrik **1 büyük + 3 küçük** odaklı düzen
   - `6` — 2×3 dikey / 3×2 yatay ızgara (ekran döndürmeye otomatik uyumlu)
   - `9` — Tablet ve güçlü cihazlar için 3×3 dokuzlu ızgara
-  - 2, 3, 4, 6 ve 9'lu tüm düzenlerde canlı **sürüklenebilir bölme ayırıcıları** (çift dokunmayla sıfırlama) ve **kesintisiz bölme takası** (`⇄` veya uzun basma) çalışır.
+  - **Perde Karşılaştırma Modu (Split-Wipe):** Bölme 1 ve Bölme 2'yi üst üste bindirip sürüklenebilir dikey perdeyle piksel piksel öncesi/sonrası kıyaslama.
+  - Tüm düzenlerde canlı **sürüklenebilir bölme ayırıcıları** (çift dokunmayla sıfırlama) ve **kesintisiz bölme takası** (`⇄` veya uzun basma) çalışır.
 - **Bölme Başına Bağımsız Görüntü, Ses ve Oynatma Listesi Kontrolleri (videoya dokunarak aç/kapat):**
   - Oynat / Duraklat, zaman çubuğu, **kare kare ilerleme** (`-1f` / `+1f`) ve **A–B aralığı döngüsü**
-  - **Çift dokunma jestleri** (sol `-5s` / sağ `+5s` / orta oynat-duraklat veya yakınlaştırma sıfırlama), **parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma**, **90° döndürme** ve **yatay/dikey ayna çevirme**
-  - Bağımsız ses sürgüsü (`%0`–`%200`, bölme başına `+12 dB`'ye kadar yumuşak sınırlamalı yazılımsal **Ses Yükseltici**), eski sesi hatırlayan Sessiz tuşu, **tek tık Ses Odaklama (`🎧`)**, **çoklu ses izi seçimi** ve **canlı `±ms` ses senkron gecikmesi** (`-2000ms`..`+2000ms`)
+  - **Ayarlanabilir çift dokunma jestleri** (`±5s` / `±10s` / `±15s`), **parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma**, **90° döndürme** ve **yatay/dikey ayna çevirme**
+  - Bağımsız ses sürgüsü (`%0`–`%200`, `+12 dB` yazılımsal **Ses Yükseltici**), Sessiz hafızası, **tek tık Ses Odaklama (`🎧`)**, **isteğe bağlı Akıllı Ses Önceliği (Audio Ducking)**, **çoklu ses izi seçimi** ve **canlı `±ms` ses senkron gecikmesi** (`-2000ms`..`+2000ms`)
   - **Bölme başına oynatma listesi** (otomatik sonraki video, karışık/shuffle, önceki/sonraki ve kuyruk yönetimi)
-  - **Bölme başına altyazı (`CC`):** gömülü izler veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyaları
-  - Döngü tuşu, oynatma hızı (`0.5x`–`2x`), Sığdır/Doldur, Solo tam ekran, değiştir ve kapat
-- **Üst Kontrol Çubuğu ve Toplu Çubuk:**
-  - Çoklu video seçici ve **Android Paylaş menüsünden doğrudan açma** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
-  - Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), **Ana Sustur ve Ana Ses Çubuğu (`%0`–`%100`)**, **Toplu Hız Eşitleme**
-  - Açılır/kapanır **Toplu Zaman Çubuğu** (`±5 sn` / `±10 sn` senkron zıplama) ve **Çoklu Kamera Ofset Kilidi** (`±0.2 sn` / `±1 sn` canlı ince ayar ve kilitli oynatma)
-  - **Oturum Kayıtları (Workspace Preset) ve Kaldığı Yerden Devam:** tüm çoklu bölme oturumunu (düzen, oranlar, listeler, sesler, dönüşümler, ofsetler, kalınan saniyeler) tek tıkla kaydet/yükle ve videoları kaldığı yerden devam ettir
-  - **Dokunma Kilidi (Touch Lock)**, isteğe bağlı **Arka Planda / Ekran Kapalı Ses Çalma**, **çevrimdışı kolaj MP4 dışa aktarma** (Media3 Transformer) ve Tam Ekran (Immersive) modu
-- **Kod Çözücü Yedeği ve Dil Desteği:** Donanımdan yazılıma otomatik kod çözücü geçişi ve telefon diline göre İngilizce / Türkçe (`tr`).
+  - **Bölme başına altyazı (`CC`):** ayarlanabilir yazı boyutuyla gömülü izler veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyaları
+  - Döngü tuşu, genişletilmiş hız aralığı (`0.25x`–`4x`), Sığdır/Doldur, Solo tam ekran, değiştir ve kapat
+- **Özelleştirilebilir Üst Çubuk, `⋯ Araçlar` Menüsü ve Toplu Çubuk:**
+  - Sadeleştirilmiş üst çubuk, tek noktada **`⋯ Araçlar` menüsü** ve **Ayarlar** içinden kısayol sabitleme
+  - Çoklu video seçici, **Klasörden Otomatik Doldurma** (`OpenDocumentTree` sıralı/karışık) ve **Android Paylaş menüsü desteği** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
+  - Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), **Ana Sustur ve Ana Ses Çubuğu (`%0`–`%100`)**, **Toplu Hız Eşitleme (`0.25x`–`4x`)**
+  - Açılır/kapanır **Toplu Zaman Çubuğu** (`±5s` / `±10s`), **Çoklu Kamera Ofset Kilidi** (`±0.2s` / `±1s`) ve **Zaman İşaretleri (Bookmarks)**
+  - **Oturum Kayıtları ve Kaldığı Yerden Devam**, **Dokunma Kilidi**, **isteğe bağlı Kulaklık Kopunca Duraklatma ve Medya Tuşları**, **isteğe bağlı Arka Plan Sesi**, **çevrimdışı kolaj MP4 dışa aktarma** ve **Uygulama İçi Ayarlar** (Nothing Kırmızı, Monokrom, Mavi, Zümrüt, Material You canlı tema vurguları)
+- **Katlanabilir Cihazlar, Klavye, Kod Çözücü Yedeği ve Dil Desteği:** Katlanabilir ekranlarda menteşe hizalamalı bölme (`Jetpack WindowManager`), donanım klavye/D-Pad kısayolları, otomatik donanım→yazılım çözücü geçişi, F-Droid / IzzyOnDroid Fastlane meta verileri ve İngilizce / Türkçe (`tr`) dil desteği.
 
 ---
 

@@ -1,0 +1,6 @@
+- Özelleştirilebilir sade üst çubuk ve tek noktada Araçlar menüsü
+- Uygulama içi Ayarlar (tema vurgu renkleri, çift dokunma süresi, açılış düzeni, altyazı boyutu, isteğe bağlı kulaklık duraklatma ve medya tuşları)
+- İsteğe bağlı Akıllı Ses Önceliği (seçili bölme konuşurken diğerlerini otomatik kısma)
+- Perde Karşılaştırma (Split-Wipe) öncesi/sonrası modu
+- Klasörden otomatik doldurma, Zaman İşaretleri ve genişletilmiş 0.25x–4x hız aralığı
+- Katlanabilir ekran menteşe hizalama ve klavye kısayolları

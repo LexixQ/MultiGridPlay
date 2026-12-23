@@ -7,6 +7,20 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
 
+## [0.2.1] - 2026-12-23
+
+### Eklenenler
+- **Özelleştirilebilir Sade Üst Çubuk ve `⋯ Araçlar` Menüsü:** İkincil araçlar etiketli `⋯ Araçlar` menüsünde (`ToolsDrawerDialog`) toplandı; Ayarlar içinden üst çubukta hangi kısayolların sabit kalacağı seçilebiliyor.
+- **Uygulama İçi Ayarlar ve Canlı Tema Vurguları:** Çift dokunma sarma süresi (`5s` / `10s` / `15s`), açılış düzeni (`1`–`9`), altyazı boyutu (`Küçük`–`Çok Büyük`), varsayılan döngü ve canlı tema vurgu rengi (`Nothing Kırmızı`, `Monokrom`, `Mavi`, `Zümrüt`, `Material You`) videoyu kesmeden uygulanır (`AppSettingsStore`, `SettingsDialog`, `ThemeAccentHelper`).
+- **İsteğe Bağlı Kulaklık Duraklatma ve Medya Tuşları:** Ayarlar'dan açılıp kapanabilen kulaklık kopunca otomatik duraklatma (`ACTION_AUDIO_BECOMING_NOISY`) ve `MediaSession` kulaklık/kilit ekranı medya tuşu kontrolü (`MediaButtonController`).
+- **İsteğe Bağlı Akıllı Ses Önceliği (Smart Audio Ducking):** Herhangi bir bölme Ses penceresinden Ana Ses seçildiğinde, canlı PCM RMS ölçümüyle (`VolumeBoostAudioProcessor`) konuşma anında diğer bölmelerin sesi yumuşakça `%25`'e indirilir ve sessizleşince geri açılır (`AudioDuckingEnvelope`).
+- **Perde Karşılaştırma Modu (Split-Wipe):** Bölme 1 ve Bölme 2'yi üst üste koyup sürüklenebilir dikey perdeyle (`dividerWipe` + `clipBounds`) piksel piksel öncesi/sonrası kıyaslama.
+- **Klasörden Otomatik Doldurma (`OpenDocumentTree`) ve Zaman İşaretleri (Bookmarks):** Android SAF üzerinden klasör seçip videoları sıralı veya karışık yükleme (`FolderVideoScanner`) ve çoklu bölme zaman işaretleri kaydetme/zıplama (`BookmarkStore`, `BookmarksDialog`).
+- **Genişletilmiş Hız Aralığı (`0.25x`–`4x`):** Hem bölme başına hem Toplu Hız Eşitleme için `0.25x`, `0.75x`, `3x` ve `4x` adımları eklendi.
+- **Katlanabilir Ekran Menteşe Desteği ve Klavye Kısayolları:** `androidx.window:window:1.3.0` ile katlanabilir ekranlarda menteşeye otomatik hizalama (`FoldableHingeCalculator`) ve donanım klavye/D-Pad kısayolları (`Space`, `←`/`→`, `Shift+←`/`→`, `M`, `F`, `L`, `C`, `S`, `R`, `[`/`]`, `1/2/3/4/6/9`).
+- **F-Droid / IzzyOnDroid Fastlane Meta Verileri:** `fastlane/metadata/android/en-US` ve `tr-TR` açıklamaları, sürüm notları ve ekran görüntüleri eklendi.
+- Birim test paketi 35 teste çıkarıldı (`MultiPlayerStateTest`, `SyncAndAudioFeaturesTest`, `V020FeaturesTest`, `V021FeaturesTest`).
+
 ## [0.2.0] - 2026-12-23
 
 ### Eklenenler

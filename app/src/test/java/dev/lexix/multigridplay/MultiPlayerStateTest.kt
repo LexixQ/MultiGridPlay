@@ -223,24 +223,12 @@ class MultiPlayerStateTest {
         var state = MultiPlayerState()
         assertEquals("1x", SlotState.formatSpeed(state.slots[0].speed))
 
-        state = state.cycleSpeed(0)
-        assertEquals(1.25f, state.slots[0].speed, 0.001f)
-        assertEquals("1.25x", SlotState.formatSpeed(state.slots[0].speed))
-
-        state = state.cycleSpeed(0)
-        assertEquals(1.5f, state.slots[0].speed, 0.001f)
-        assertEquals("1.5x", SlotState.formatSpeed(state.slots[0].speed))
-
-        state = state.cycleSpeed(0)
-        assertEquals(2.0f, state.slots[0].speed, 0.001f)
-        assertEquals("2x", SlotState.formatSpeed(state.slots[0].speed))
-
-        state = state.cycleSpeed(0)
-        assertEquals(0.5f, state.slots[0].speed, 0.001f)
-        assertEquals("0.5x", SlotState.formatSpeed(state.slots[0].speed))
-
-        state = state.cycleSpeed(0)
-        assertEquals(1.0f, state.slots[0].speed, 0.001f)
+        val expected = listOf(1.25f to "1.25x", 1.5f to "1.5x", 2.0f to "2x", 3.0f to "3x", 4.0f to "4x", 0.25f to "0.25x", 0.5f to "0.5x", 0.75f to "0.75x", 1.0f to "1x")
+        for ((speed, label) in expected) {
+            state = state.cycleSpeed(0)
+            assertEquals(speed, state.slots[0].speed, 0.001f)
+            assertEquals(label, SlotState.formatSpeed(state.slots[0].speed))
+        }
     }
 
     @Test

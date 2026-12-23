@@ -1,0 +1,11 @@
+MultiGridPlay is an offline, ad-free, open-source Android multi-video player built for devices without native multi-sound (such as Nothing OS, Google Pixel, and AOSP ROMs).
+
+Play 1, 2, 3, 4, 6, or 9 local videos at the same time with simultaneous mixed audio — without videos pausing or muting each other.
+
+Key Features:
+• Flexible, Asymmetric & Large Grids: 1, 2, 3, 4, 6 (2×3 / 3×2), and 9 (3×3) layouts, plus asymmetric 1+2 and 1+3 focus modes, live draggable split dividers, zero-reload slot swap, and Split-Wipe before/after comparison.
+• Independent Audio Mixing: Per-slot volume (0%–200% software Volume Boost), Mute with memory, one-tap Audio Solo, opt-in Smart Audio Ducking, Master Mute & Master Volume, multi-audio track selection, and live ±ms audio sync delay.
+• Sync & Precision Playback: Master Seek bar with ±5s/±10s jumps, Multi-Cam Reference Offset Lock (±0.2s/±1s live fine-tune), Timeline Bookmarks, frame-by-frame stepping (-1f/+1f), A–B segment loop, and 0.25x–4x speed with global sync.
+• Visual Controls & Gestures: Per-slot pinch-to-zoom (1x–4x) & pan, 90° rotation, H/V mirror flip, double-tap seek gestures, and Touch Lock.
+• Playlists, Presets & Offline Export: Per-slot playlist queues with shuffle, Folder auto-fill, Android Share Sheet integration, Workspace Presets, per-video auto-resume, optional Background / Screen-Off Audio, and offline Media3 MP4 collage export.
+• Privacy First: Zero internet permission, zero trackers, zero ads, and scoped Android SAF file picking.

@@ -20,7 +20,8 @@ object DividerDragController {
         H_PRIMARY,
         H_SECONDARY,
         V_PRIMARY,
-        V_SECONDARY
+        V_SECONDARY,
+        WIPE_COMPARE
     }
 
     private const val DOUBLE_TAP_RESET_MS: Long = 280L
@@ -29,12 +30,14 @@ object DividerDragController {
         binding: ActivityMainBinding,
         stateProvider: () -> MultiPlayerState,
         onRatiosChanged: (SplitRatios) -> Unit,
-        onResetCurrentMode: () -> Unit
+        onResetCurrentMode: () -> Unit,
+        onWipeFractionChanged: (Float) -> Unit = {}
     ) {
-        attachHandle(binding, binding.dividerH1, binding.pillH1, Axis.H_PRIMARY, stateProvider, onRatiosChanged, onResetCurrentMode)
-        attachHandle(binding, binding.dividerH2, binding.pillH2, Axis.H_SECONDARY, stateProvider, onRatiosChanged, onResetCurrentMode)
-        attachHandle(binding, binding.dividerV1, binding.pillV1, Axis.V_PRIMARY, stateProvider, onRatiosChanged, onResetCurrentMode)
-        attachHandle(binding, binding.dividerV2, binding.pillV2, Axis.V_SECONDARY, stateProvider, onRatiosChanged, onResetCurrentMode)
+        attachHandle(binding, binding.dividerH1, binding.pillH1, Axis.H_PRIMARY, stateProvider, onRatiosChanged, onResetCurrentMode, onWipeFractionChanged)
+        attachHandle(binding, binding.dividerH2, binding.pillH2, Axis.H_SECONDARY, stateProvider, onRatiosChanged, onResetCurrentMode, onWipeFractionChanged)
+        attachHandle(binding, binding.dividerV1, binding.pillV1, Axis.V_PRIMARY, stateProvider, onRatiosChanged, onResetCurrentMode, onWipeFractionChanged)
+        attachHandle(binding, binding.dividerV2, binding.pillV2, Axis.V_SECONDARY, stateProvider, onRatiosChanged, onResetCurrentMode, onWipeFractionChanged)
+        attachHandle(binding, binding.dividerWipe, binding.pillWipe, Axis.WIPE_COMPARE, stateProvider, onRatiosChanged, onResetCurrentMode, onWipeFractionChanged)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -45,7 +48,8 @@ object DividerDragController {
         axis: Axis,
         stateProvider: () -> MultiPlayerState,
         onRatiosChanged: (SplitRatios) -> Unit,
-        onResetCurrentMode: () -> Unit
+        onResetCurrentMode: () -> Unit,
+        onWipeFractionChanged: (Float) -> Unit
     ) {
         var lastTapMs = 0L
         var moved = false
@@ -76,20 +80,28 @@ object DividerDragController {
                         val w = binding.slotContainer.width.coerceAtLeast(1)
                         (event.rawX - containerLoc[0]) / w.toFloat()
                     }
-                    val state = stateProvider()
-                    val updated = computeUpdatedRatios(state.layoutMode, state.splitRatios, axis, rawRatio)
-                    if (updated != state.splitRatios) {
-                        onRatiosChanged(updated)
+                    if (axis == Axis.WIPE_COMPARE) {
+                        onWipeFractionChanged(rawRatio)
+                    } else {
+                        val state = stateProvider()
+                        val updated = computeUpdatedRatios(state.layoutMode, state.splitRatios, axis, rawRatio)
+                        if (updated != state.splitRatios) {
+                            onRatiosChanged(updated)
+                        }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    pill.setBackgroundResource(R.drawable.bg_divider_pill)
+                    pill.setBackgroundResource(if (axis == Axis.WIPE_COMPARE) R.drawable.bg_divider_pill_active else R.drawable.bg_divider_pill)
                     if (!moved && event.actionMasked == MotionEvent.ACTION_UP) {
                         val now = SystemClock.uptimeMillis()
                         if (now - lastTapMs <= DOUBLE_TAP_RESET_MS) {
                             lastTapMs = 0L
-                            onResetCurrentMode()
+                            if (axis == Axis.WIPE_COMPARE) {
+                                onWipeFractionChanged(0.5f)
+                            } else {
+                                onResetCurrentMode()
+                            }
                         } else {
                             lastTapMs = now
                         }
@@ -154,6 +166,7 @@ object DividerDragController {
                 Axis.H_SECONDARY -> current.withGridRowSecondRatio(rawRatio)
                 Axis.V_PRIMARY -> current.withGridColFirstRatio(rawRatio)
                 Axis.V_SECONDARY -> current.withGridColSecondRatio(rawRatio)
+                Axis.WIPE_COMPARE -> current
             }
             LayoutMode.SINGLE -> current
         }
