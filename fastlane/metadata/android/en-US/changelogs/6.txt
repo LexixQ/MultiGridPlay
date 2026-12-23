@@ -1,0 +1,8 @@
+- Per-slot Stereo L/R Balance / Panning (L / C / R chips + slider) for headphones
+- Sleep Timer (15/30/45/60 min or custom) with smooth 10-second audio fade-out
+- In-app Screen Orientation Lock (Auto / Portrait / Landscape)
+- Auto-Restore Last Session on startup (replacing manual named presets)
+- Reorderable top-bar shortcuts in Settings (up/down arrows + reset default)
+- Offline Backup Export/Import via Android SAF
+- R8 code & resource shrinking + non-disruptive low-RAM guard for hidden paused slots
+- 6 new in-app languages: German, Spanish, French, Russian, Portuguese (BR), Japanese (8 total)

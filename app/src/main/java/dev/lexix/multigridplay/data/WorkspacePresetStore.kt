@@ -29,7 +29,8 @@ data class SlotPresetSnapshot(
     val externalSubtitleUri: String?,
     val externalSubtitleName: String,
     val subtitlesEnabled: Boolean,
-    val positionMs: Long
+    val positionMs: Long,
+    val stereoPan: Float = 0f
 )
 
 data class WorkspacePreset(
@@ -86,7 +87,8 @@ object WorkspacePresetCodec {
                     externalSubtitleUri = slot.externalSubtitleUri,
                     externalSubtitleName = slot.externalSubtitleName,
                     subtitlesEnabled = slot.subtitlesEnabled,
-                    positionMs = (positionsMs[slot.index] ?: 0L).coerceAtLeast(0L)
+                    positionMs = (positionsMs[slot.index] ?: 0L).coerceAtLeast(0L),
+                    stereoPan = slot.stereoPan
                 )
             }
 
@@ -135,6 +137,7 @@ object WorkspacePresetCodec {
                     flipVertical = snap.flipVertical
                 ),
                 audioDelayMs = snap.audioDelayMs.coerceIn(-SlotState.MAX_AUDIO_DELAY_MS, SlotState.MAX_AUDIO_DELAY_MS),
+                stereoPan = snap.stereoPan.coerceIn(-1f, 1f),
                 abLoopStartMs = snap.abLoopStartMs,
                 abLoopEndMs = snap.abLoopEndMs,
                 externalSubtitleUri = snap.externalSubtitleUri,
@@ -201,7 +204,8 @@ object WorkspacePresetCodec {
                     .append(esc(s.externalSubtitleUri ?: "")).append('\t')
                     .append(esc(s.externalSubtitleName)).append('\t')
                     .append(s.subtitlesEnabled).append('\t')
-                    .append(s.positionMs).append('\n')
+                    .append(s.positionMs).append('\t')
+                    .append(s.stereoPan).append('\n')
 
                 for (entry in s.playlist) {
                     sb.append("E\t")
@@ -287,7 +291,8 @@ object WorkspacePresetCodec {
         val externalSubtitleUri: String?,
         val externalSubtitleName: String,
         val subtitlesEnabled: Boolean,
-        val positionMs: Long
+        val positionMs: Long,
+        val stereoPan: Float
     ) {
         val playlist = mutableListOf<PlaylistEntry>()
 
@@ -310,7 +315,8 @@ object WorkspacePresetCodec {
             externalSubtitleUri = externalSubtitleUri,
             externalSubtitleName = externalSubtitleName,
             subtitlesEnabled = subtitlesEnabled,
-            positionMs = positionMs
+            positionMs = positionMs,
+            stereoPan = stereoPan
         )
 
         companion object {
@@ -332,7 +338,8 @@ object WorkspacePresetCodec {
                 externalSubtitleUri = unesc(p[15]).ifBlank { null },
                 externalSubtitleName = unesc(p[16]),
                 subtitlesEnabled = p[17].toBooleanStrictOrNull() ?: false,
-                positionMs = p[18].toLongOrNull() ?: 0L
+                positionMs = p[18].toLongOrNull() ?: 0L,
+                stereoPan = p.getOrNull(19)?.toFloatOrNull()?.coerceIn(-1f, 1f) ?: 0f
             )
         }
     }
@@ -415,36 +422,32 @@ object WorkspacePresetCodec {
     }
 }
 
-class WorkspacePresetStore(context: Context) {
-    private val file = File(context.filesDir, "workspace_presets_v1.dat")
+/**
+ * Automatic single-session persistence store (#52) replacing manual named presets.
+ * Saves the active grid, split ratios, audio balance, sync lock, playlists, and timestamps
+ * automatically when leaving the app and restores them cleanly on next cold start.
+ */
+class LastSessionStore(context: Context) {
+    private val file = File(context.filesDir, "last_session_v1.dat")
 
-    fun loadAll(): List<WorkspacePreset> {
-        if (!file.exists()) return emptyList()
-        return runCatching { WorkspacePresetCodec.decodeList(file.readText(Charsets.UTF_8)) }
-            .getOrDefault(emptyList())
+    fun load(): WorkspacePreset? {
+        if (!file.exists()) return null
+        return runCatching { WorkspacePresetCodec.decodeList(file.readText(Charsets.UTF_8)).firstOrNull() }
+            .getOrNull()
+            ?.takeIf { it.slots.isNotEmpty() }
     }
 
-    fun save(preset: WorkspacePreset): List<WorkspacePreset> {
-        val current = loadAll().filterNot { it.id == preset.id }.toMutableList()
-        current.add(0, preset)
-        val trimmed = current.take(MAX_PRESETS)
-        writeAll(trimmed)
-        return trimmed
-    }
-
-    fun delete(id: String): List<WorkspacePreset> {
-        val remaining = loadAll().filterNot { it.id == id }
-        writeAll(remaining)
-        return remaining
-    }
-
-    private fun writeAll(presets: List<WorkspacePreset>) {
+    fun save(snapshot: WorkspacePreset?) {
+        if (snapshot == null || snapshot.slots.isEmpty()) {
+            clear()
+            return
+        }
         runCatching {
-            file.writeText(WorkspacePresetCodec.encodeList(presets), Charsets.UTF_8)
+            file.writeText(WorkspacePresetCodec.encodeList(listOf(snapshot)), Charsets.UTF_8)
         }
     }
 
-    companion object {
-        private const val MAX_PRESETS = 30
+    fun clear() {
+        runCatching { if (file.exists()) file.delete() }
     }
 }

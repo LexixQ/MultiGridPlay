@@ -15,10 +15,11 @@ object ToolsDrawerDialog {
         val onToggleMasterMute: () -> Unit,
         val onToggleMasterSeek: () -> Unit,
         val onSyncLock: () -> Unit,
+        val onOpenSleepTimer: () -> Unit,
+        val onCycleOrientationLock: () -> Unit,
         val onToggleCompareWipe: () -> Unit,
         val onFolderFill: () -> Unit,
         val onOpenBookmarks: () -> Unit,
-        val onOpenPresets: () -> Unit,
         val onTouchLock: () -> Unit,
         val onToggleBgAudio: () -> Unit,
         val onExportCollage: () -> Unit,
@@ -27,7 +28,13 @@ object ToolsDrawerDialog {
         val onOpenPrivacy: () -> Unit
     )
 
-    fun show(context: Context, state: MultiPlayerState, actions: Actions) {
+    fun show(
+        context: Context,
+        state: MultiPlayerState,
+        sleepTimerStatusLabel: String?,
+        orientationStatusLabel: String,
+        actions: Actions
+    ) {
         val onTag = context.getString(R.string.tool_status_on)
         val offTag = context.getString(R.string.tool_status_off)
 
@@ -36,14 +43,17 @@ object ToolsDrawerDialog {
             return if (active == null) base else "$base  [${if (active) onTag else offTag}]"
         }
 
+        fun labeledTag(resId: Int, tag: String): String = "${context.getString(resId)}  [$tag]"
+
         val entries: List<Pair<String, () -> Unit>> = listOf(
             labeled(R.string.tool_name_master_mute, state.isMasterMuted) to actions.onToggleMasterMute,
             labeled(R.string.tool_name_master_seek, state.isMasterSeekVisible) to actions.onToggleMasterSeek,
             labeled(R.string.tool_name_sync_lock, state.syncLock.isLocked) to actions.onSyncLock,
+            labeledTag(R.string.tool_name_sleep_timer, sleepTimerStatusLabel ?: offTag) to actions.onOpenSleepTimer,
+            labeledTag(R.string.tool_name_orientation_lock, orientationStatusLabel) to actions.onCycleOrientationLock,
             labeled(R.string.tool_name_compare_wipe, state.isCompareWipeMode) to actions.onToggleCompareWipe,
             labeled(R.string.tool_name_folder_fill) to actions.onFolderFill,
             labeled(R.string.tool_name_bookmarks) to actions.onOpenBookmarks,
-            labeled(R.string.tool_name_presets) to actions.onOpenPresets,
             labeled(R.string.tool_name_touch_lock, state.isTouchLocked) to actions.onTouchLock,
             labeled(R.string.tool_name_bg_audio, state.isBackgroundAudioEnabled) to actions.onToggleBgAudio,
             labeled(R.string.tool_name_export_mp4) to actions.onExportCollage,

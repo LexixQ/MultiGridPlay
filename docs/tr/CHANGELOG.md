@@ -7,6 +7,22 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
 
+## [0.2.2] - 2026-12-24
+
+### Eklenenler
+- **Bölme Başına Stereo L/R Denge / Yönlendirme:** `AudioTuneDialog` içinde her bölmenin sesini Sol (`L`), Orta (`C`), Sağ (`R`) veya ara bir konuma yönlendirme; `VolumeBoostAudioProcessor` içinde canlı işlenir, orta konumda ve `%100` altında kayıpsız geçiş (pass-through) korur.
+- **10 Saniye Yumuşak Kısılmalı Uyku Zamanlayıcı:** `15` / `30` / `45` / `60 dk` veya özel süre (`1–480 dk`) ile (`SleepTimerDialog`, `SleepTimerState`) üst çubukta canlı geri sayım, son 10 saniyede doğrusal ses kısılması (ekran kapalı Arka Plan Sesi dahil) ve süre bitince tüm videoları otomatik duraklatma.
+- **Uygulama İçi Ekran Yönü Kilidi:** Sistemin otomatik döndürme ayarını değiştirmeden Ayarlar, `⋯ Araçlar` veya üst çubuk kısayolundan `Otomatik` / `Dikey` / `Yatay` kilidi.
+- **Son Oturumu Otomatik Geri Yükleme:** Çıkışta aktif ızgara, oranlar, ses dengesi, senkron kilidi, oynatma listeleri ve saniyeler otomatik kaydedilir (`LastSessionStore`); bir sonraki açılışta erişilebilir videolar duraklatılmış halde geri yüklenir (Ayarlar'dan kapatılabilir veya temizlenebilir).
+- **Sıralanabilir Üst Çubuk Kısayolları:** Ayarlar içinden üst çubukta hem hangi düğmelerin görüneceğini hem de `▲` / `▼` oklarıyla soldan sağa sırasını özelleştirme ve varsayılana sıfırlama.
+- **Çevrimdışı Yedekle / Geri Yükle:** Ayarlar, üst çubuk düzeni, zaman işaretleri, kaldığı konumlar ve son oturumu Android SAF ile tek bir yerel UTF-8 dosyasına dışa/içe aktarma (`AppBackupCodec`).
+- **R8 Kod/Kaynak Küçültme ve Güvenli Bellek Koruması:** Özel `proguard-rules.pro` kurallarıyla `isMinifyEnabled = true` ve `isShrinkResources = true` etkinleştirildi; ayrıca yalnızca gizli ve duraklatılmış bölmelerin kod çözücülerini güvenle serbest bırakan `onTrimMemory` koruması eklendi.
+- **6 Yeni Uygulama İçi Arayüz Dili (Toplam 8 Dil):** İngilizce ve Türkçeye ek olarak Almanca (`de`), İspanyolca (`es`), Fransızca (`fr`), Rusça (`ru`), Brezilya Portekizcesi (`pt-rBR`) ve Japonca (`ja`) çevirileri ile Android 13+ uygulama bazlı dil seçici (`locales_config.xml`) desteği eklendi.
+- Birim test paketi 39 teste çıkarıldı (`V022FeaturesTest`: stereo PCM16 kanal ayrımı, uyku zamanlayıcı kısılma eğrisi, ekran yönü/çubuk sıralama ve çevrimdışı yedekleme testi).
+
+### Değiştirilenler
+- Elle isimlendirilen Oturum Kayıtları (Preset) penceresi kaldırılarak yerine otomatik Son Oturum Geri Yükleme getirildi; oturum ve kaldığı yerden devam kontrolleri Ayarlar içinde birleştirildi.
+
 ## [0.2.1] - 2026-12-23
 
 ### Eklenenler

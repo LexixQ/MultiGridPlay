@@ -7,6 +7,22 @@ All notable changes to **MultiGridPlay** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.2] - 2026-12-24
+
+### Added
+- **Per-Slot Stereo L/R Balance / Panning:** Route any slot's stereo audio to the Left channel, Right channel, or anywhere in between inside `AudioTuneDialog` (`L` / `C` / `R` presets + slider with center detent), processed live in `VolumeBoostAudioProcessor` while remaining bit-exact pass-through when centered and unboosted.
+- **Sleep Timer with 10-Second Fade-Out:** Set `15` / `30` / `45` / `60 min` or custom (`1–480 min`) sleep timers (`SleepTimerDialog`, `SleepTimerState`) with a live top-bar countdown badge, smooth linear 10-second audio fade-out (including screen-off Background Audio), and automatic pause of all slots.
+- **In-App Screen Orientation Lock:** Switch between `Auto`, `Portrait`, and `Landscape` lock from Settings, `⋯ Tools`, or a pinnable top-bar shortcut without changing system auto-rotate.
+- **Auto-Restore Last Session:** Automatically snapshots your active grid, split ratios, audio balance, sync lock, playlists, and timestamps on exit (`LastSessionStore`) and restores readable clips paused on next startup (toggleable in Settings, with one-tap clear).
+- **Reorderable Top-Bar Shortcuts:** Customize both which shortcuts appear in the top bar AND their exact left-to-right order (`▲` / `▼` arrows + Reset Default Bar in Settings).
+- **Offline Backup Export / Import:** Export and restore settings, custom toolbar layout, timeline bookmarks, resume timestamps, and last-session snapshot to a single local UTF-8 file via Android SAF (`AppBackupCodec`).
+- **R8 Code & Resource Shrinking + Safe Low-RAM Guard:** Enabled `isMinifyEnabled = true` and `isShrinkResources = true` with tailored `proguard-rules.pro` rules, plus a non-disruptive `onTrimMemory` guard that saves resume timestamps and releases decoders only for hidden, paused slots.
+- **6 New In-App UI Languages (8 Total):** Added German (`de`), Spanish (`es`), French (`fr`), Russian (`ru`), Brazilian Portuguese (`pt-rBR`), and Japanese (`ja`) alongside English and Turkish, plus Android 13+ per-app language picker support (`locales_config.xml`).
+- Unit test suite expanded to 39 tests (`V022FeaturesTest` covering stereo PCM16 channel isolation, sleep timer fade curve, orientation/toolbar reordering, and offline backup round-trip).
+
+### Changed
+- Replaced manual named Workspace Presets dialog with automatic Last Session persistence and consolidated session/resume controls inside Settings.
+
 ## [0.2.1] - 2026-12-23
 
 ### Added

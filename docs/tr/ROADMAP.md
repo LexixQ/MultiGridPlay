@@ -9,6 +9,18 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 ---
 
+## `v0.2.2` — Stereo L/R Denge, Uyku Zamanlayıcı, Ekran Yönü Kilidi, Otomatik Oturum, R8, Çevrimdışı Yedek ve 8 Dil (Yayınlandı)
+- [x] `VolumeBoostAudioProcessor` içinde bölme başına **Stereo L/R Denge / Yönlendirme** (`L` / `C` / `R` kısayolları + sürgü)
+- [x] Canlı geri sayım rozetli ve son **10 saniyede yumuşak ses kısılmalı Uyku Zamanlayıcı** (`15` / `30` / `45` / `60 dk` + özel süre)
+- [x] Ayarlar, `⋯ Araçlar` veya üst çubuktan tek tıkla **Uygulama İçi Ekran Yönü Kilidi** (`Otomatik` / `Dikey` / `Yatay`)
+- [x] Elle oturum kaydı yerine **Son Oturumu Otomatik Geri Yükleme** (çıkışta otomatik kaydeder, açılışta duraklatılmış olarak geri yükler)
+- [x] Ayarlar içinden **Üst Çubuk Düğme Sırasını Özelleştirme** (`▲` / `▼` sıralama + sabitleme + varsayılana sıfırlama)
+- [x] **R8 Kod ve Kaynak Küçültme** (`isMinifyEnabled = true`, `isShrinkResources = true`) ve gizli duraklatılmış bölmeler için güvenli `onTrimMemory` bellek koruması
+- [x] Android SAF üzerinden **Çevrimdışı Yedekle / Geri Yükle** (`AppBackupCodec`: ayarlar, çubuk sırası, zaman işaretleri, kaldığı yerler ve son oturum)
+- [x] **8 Uygulama İçi Arayüz Dili** (`en`, `tr`, `de`, `es`, `fr`, `ru`, `pt-rBR`, `ja`) ve Android 13+ `locales_config.xml` desteği
+
+---
+
 ## `v0.2.1` — Sade Üst Çubuk, Ayarlar, Akıllı Ses Önceliği, Perde Kıyaslama, Katlanabilir Ekran ve Fastlane (Yayınlandı)
 - [x] Tek noktada `⋯ Araçlar` menüsü ve Ayarlar'dan özelleştirilebilir sabit üst çubuk kısayolları
 - [x] Uygulama içi Ayarlar penceresi (Material You dahil canlı tema vurguları, çift dokunma süresi, açılış düzeni, altyazı boyutu, varsayılan döngü)
@@ -67,8 +79,8 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 Sonraki sürümlerde eklenecek öncelikler bu listeden seçilip GitHub Milestones ile planlanacaktır.
 
-### Topluluk ve Dil Desteği
-- [ ] Uygulama arayüzü için ek dil çevirileri (Almanca, İspanyolca, Fransızca, Rusça, Japonca vb. — ana dokümantasyon İngilizce ve Türkçe olarak korunur)
+### Topluluk ve Dağıtım
+- [ ] Jestler ve çoklu ses kontrolleri için isteğe bağlı ilk açılış mini ipucu kartı
 - [ ] F-Droid / IzzyOnDroid topluluk başvurusu ve tekrarlanabilir derleme doğrulaması
 
 ---

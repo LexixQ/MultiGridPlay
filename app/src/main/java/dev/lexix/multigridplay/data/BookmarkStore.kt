@@ -112,6 +112,11 @@ class BookmarkStore(context: Context) {
         return remaining
     }
 
+    fun replaceAll(bookmarks: List<TimelineBookmark>) {
+        val trimmed = bookmarks.take(MAX_BOOKMARKS)
+        if (trimmed.isEmpty()) clearAll() else writeAll(trimmed)
+    }
+
     fun clearAll() {
         runCatching { if (file.exists()) file.delete() }
     }

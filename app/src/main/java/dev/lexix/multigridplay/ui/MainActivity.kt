@@ -1,6 +1,8 @@
 package dev.lexix.multigridplay.ui
 
+import android.content.ComponentCallbacks2
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.net.Uri
@@ -30,14 +32,16 @@ import androidx.media3.common.util.UnstableApi
 import androidx.window.layout.FoldingFeature
 import androidx.window.layout.WindowInfoTracker
 import dev.lexix.multigridplay.R
+import dev.lexix.multigridplay.data.AppBackupBundle
+import dev.lexix.multigridplay.data.AppBackupCodec
 import dev.lexix.multigridplay.data.AppSettingsStore
 import dev.lexix.multigridplay.data.BookmarkStore
 import dev.lexix.multigridplay.data.FolderVideoScanner
+import dev.lexix.multigridplay.data.LastSessionStore
 import dev.lexix.multigridplay.data.PlaybackResumeStore
 import dev.lexix.multigridplay.data.TimelineBookmark
 import dev.lexix.multigridplay.data.WorkspacePreset
 import dev.lexix.multigridplay.data.WorkspacePresetCodec
-import dev.lexix.multigridplay.data.WorkspacePresetStore
 import dev.lexix.multigridplay.databinding.ActivityMainBinding
 import dev.lexix.multigridplay.export.CollageExporter
 import dev.lexix.multigridplay.model.AppSettings
@@ -46,7 +50,9 @@ import dev.lexix.multigridplay.model.FoldableHingeCalculator
 import dev.lexix.multigridplay.model.KeyboardShortcutMapper
 import dev.lexix.multigridplay.model.LayoutMode
 import dev.lexix.multigridplay.model.MultiPlayerState
+import dev.lexix.multigridplay.model.ScreenOrientationLock
 import dev.lexix.multigridplay.model.ShortcutAction
+import dev.lexix.multigridplay.model.SleepTimerState
 import dev.lexix.multigridplay.model.SyncLockState
 import dev.lexix.multigridplay.model.TopBarTool
 import dev.lexix.multigridplay.model.VideoTransformState
@@ -67,22 +73,24 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private lateinit var settingsStore: AppSettingsStore
     private lateinit var bookmarkStore: BookmarkStore
     private lateinit var resumeStore: PlaybackResumeStore
-    private lateinit var presetStore: WorkspacePresetStore
+    private lateinit var lastSessionStore: LastSessionStore
     private lateinit var collageExporter: CollageExporter
     private lateinit var mediaButtonController: MediaButtonController
 
     private var settings: AppSettings = AppSettings()
     private var state: MultiPlayerState = MultiPlayerState()
+    private var sleepTimer: SleepTimerState = SleepTimerState.inactive()
     private var duckingEnvelope: AudioDuckingEnvelope = AudioDuckingEnvelope()
     private var lastDuckTickMs: Long = 0L
     private var lastFoldHingeKey: String? = null
+    private var lastAppliedToolOrder: List<TopBarTool> = emptyList()
 
     private var pendingSinglePickSlot: Int = 0
     private var pendingSubtitlePickSlot: Int = 0
     private var pendingPlaylistPickSlot: Int = 0
     private var isLaunchingPicker: Boolean = false
     private var resumeSlotsAfterPicker: Set<Int> = emptySet()
-    private var pendingPresetSeekPositions: MutableMap<Int, Long> = mutableMapOf()
+    private var pendingSessionSeekPositions: MutableMap<Int, Long> = mutableMapOf()
 
     private var isUserSeekingMaster: Boolean = false
     private var isUpdatingMasterVolProgrammatically: Boolean = false
@@ -100,6 +108,17 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             val needsFastTick = state.audioDuckingLeadSlotIndex != null ||
                 state.slots.any { it.hasAbLoop && it.isPlaying }
             uiHandler.postDelayed(this, if (needsFastTick) FAST_TICK_MS else TIMELINE_TICK_MS)
+        }
+    }
+
+    private val sleepTimerTicker = object : Runnable {
+        override fun run() {
+            if (!sleepTimer.isActive) return
+            stepSleepTimer()
+            if (sleepTimer.isActive) {
+                val rem = sleepTimer.remainingMs(SystemClock.elapsedRealtime())
+                uiHandler.postDelayed(this, if (rem <= SLEEP_FADE_FAST_WINDOW_MS) SLEEP_FADE_TICK_MS else SLEEP_TICK_MS)
+            }
         }
     }
 
@@ -167,6 +186,20 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             if (uri != null) startCollageExportToUri(uri) else restorePickerPausedSlots()
         }
 
+    private val createBackupDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+            isLaunchingPicker = false
+            restorePickerPausedSlots()
+            if (uri != null) exportBackupToUri(uri)
+        }
+
+    private val openBackupDocumentLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+            isLaunchingPicker = false
+            restorePickerPausedSlots()
+            if (uri != null) importBackupFromUri(uri)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -178,7 +211,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         settingsStore = AppSettingsStore(this)
         bookmarkStore = BookmarkStore(this)
         resumeStore = PlaybackResumeStore(this)
-        presetStore = WorkspacePresetStore(this)
+        lastSessionStore = LastSessionStore(this)
         collageExporter = CollageExporter(this)
         settings = settingsStore.load()
 
@@ -234,7 +267,12 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         GridConstraintApplier.applyGuidelineRatios(binding, state)
         updateState(state)
 
-        handleIncomingIntent(intent)
+        val incomingUris = IntentMediaExtractor.extractVideoUris(intent)
+        if (incomingUris.isNotEmpty()) {
+            handleIncomingIntent(intent)
+        } else if (settings.autoRestoreLastSession) {
+            tryRestoreLastSessionOnStartup()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -254,6 +292,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         super.onStop()
         uiHandler.removeCallbacks(timelineTicker)
         saveAllLoadedResumePositions()
+        persistLastSessionSnapshot()
 
         if (isLaunchingPicker) {
             resumeSlotsAfterPicker = state.visibleSlotIndices()
@@ -277,8 +316,30 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         }
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // Careful low-RAM guard (#55): never interrupt visible or playing slots.
+        // Only save resume timestamps and release decoders for hidden, paused slots.
+        @Suppress("DEPRECATION")
+        val shouldTrimHidden = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        if (!shouldTrimHidden || !::playerHosts.isInitialized) return
+
+        val visibleSet = state.visibleSlotIndices().toSet()
+        for (i in 0 until MultiPlayerState.MAX_SLOTS) {
+            if (i in visibleSet) continue
+            val slot = state.slots[i]
+            if (slot.hasMedia && !slot.isPlaying && playerHosts[i].isPlayerAllocated()) {
+                saveSlotResumePosition(i)
+                playerHosts[i].release()
+            }
+        }
+    }
+
     override fun onDestroy() {
         uiHandler.removeCallbacks(timelineTicker)
+        uiHandler.removeCallbacks(sleepTimerTicker)
         mediaButtonController.release()
         collageExporter.cancel()
         activeExportDialog?.dismiss()
@@ -505,6 +566,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             slotIndex = slotIndex,
             host = playerHosts[slotIndex],
             delayProvider = { state.slots[slotIndex].audioDelayMs },
+            stereoPanProvider = { state.slots[slotIndex].stereoPan },
             isDuckLeadProvider = { state.audioDuckingLeadSlotIndex == slotIndex },
             onToggleDuckLead = {
                 val next = state.toggleAudioDuckingLead(slotIndex)
@@ -518,7 +580,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             },
             onSelectAudioTrack = { choice -> playerHosts[slotIndex].selectAudioTrack(choice) },
             onNudgeDelay = { delta -> updateState(state.nudgeSlotAudioDelay(slotIndex, delta)) },
-            onResetDelay = { updateState(state.setSlotAudioDelay(slotIndex, 0L)) }
+            onResetDelay = { updateState(state.setSlotAudioDelay(slotIndex, 0L)) },
+            onStereoPanChanged = { pan -> updateState(state.setSlotStereoPan(slotIndex, pan)) }
         )
     }
 
@@ -607,6 +670,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
             Toast.makeText(this, R.string.duck_lead_off_toast, Toast.LENGTH_SHORT).show()
         }
         binding.btnCompareWipeBadge.setOnClickListener { updateState(state.toggleCompareWipeMode()) }
+        binding.btnSleepTimerBadge.setOnClickListener { showSleepTimerDialog() }
         binding.btnPickMulti.setOnClickListener {
             isLaunchingPicker = true
             openMultipleDocumentsLauncher.launch(arrayOf("video/*"))
@@ -620,7 +684,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnMasterMute.setOnClickListener { updateState(state.toggleMasterMute()) }
         binding.btnMasterSeek.setOnClickListener { updateState(state.toggleMasterSeekVisible()) }
         binding.btnSyncLock.setOnClickListener { onSyncLockClicked() }
-        binding.btnPresets.setOnClickListener { showWorkspacePresetDialog() }
+        binding.btnSleepTimer.setOnClickListener { showSleepTimerDialog() }
+        binding.btnOrientationLock.setOnClickListener { cycleOrientationLock() }
         binding.btnBookmarks.setOnClickListener { showBookmarksDialog() }
         binding.btnCompareWipe.setOnClickListener { toggleCompareWipeWithCheck() }
         binding.btnFolderFill.setOnClickListener { launchFolderFillPicker() }
@@ -635,17 +700,24 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     }
 
     private fun showToolsMenu() {
+        val sleepLabel = if (sleepTimer.isActive) {
+            SleepTimerState.formatRemaining(sleepTimer.remainingMs(SystemClock.elapsedRealtime()))
+        } else null
+
         ToolsDrawerDialog.show(
             context = this,
             state = state,
+            sleepTimerStatusLabel = sleepLabel,
+            orientationStatusLabel = orientationLabel(settings.orientationLock),
             actions = ToolsDrawerDialog.Actions(
                 onToggleMasterMute = { updateState(state.toggleMasterMute()) },
                 onToggleMasterSeek = { updateState(state.toggleMasterSeekVisible()) },
                 onSyncLock = { onSyncLockClicked() },
+                onOpenSleepTimer = { showSleepTimerDialog() },
+                onCycleOrientationLock = { cycleOrientationLock() },
                 onToggleCompareWipe = { toggleCompareWipeWithCheck() },
                 onFolderFill = { launchFolderFillPicker() },
                 onOpenBookmarks = { showBookmarksDialog() },
-                onOpenPresets = { showWorkspacePresetDialog() },
                 onTouchLock = { enableTouchLock() },
                 onToggleBgAudio = { toggleBackgroundAudioWithToast() },
                 onExportCollage = { launchCollageExportPicker() },
@@ -660,17 +732,32 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         SettingsDialog.show(
             context = this,
             settingsProvider = { settings },
-            onSettingsChanged = { updated ->
-                settings = updated
-                settingsStore.save(updated)
-                state = state.applyDefaultLoopToEmptySlots(updated.defaultLoopEnabled)
-                applySettingsToUi()
-                renderBars()
-            }
+            resumeEnabledProvider = { resumeStore.isResumeEnabled },
+            callbacks = SettingsDialog.Callbacks(
+                onSettingsChanged = { updated ->
+                    settings = updated
+                    settingsStore.save(updated)
+                    state = state.applyDefaultLoopToEmptySlots(updated.defaultLoopEnabled)
+                    applySettingsToUi()
+                    renderBars()
+                },
+                onToggleAutoResume = { enabled -> resumeStore.isResumeEnabled = enabled },
+                onClearLastSession = {
+                    lastSessionStore.clear()
+                    Toast.makeText(this, R.string.session_cleared_toast, Toast.LENGTH_SHORT).show()
+                },
+                onClearResumePositions = {
+                    resumeStore.clearAll()
+                    Toast.makeText(this, R.string.resume_cleared_toast, Toast.LENGTH_SHORT).show()
+                },
+                onExportBackup = { launchBackupExportPicker() },
+                onImportBackup = { launchBackupImportPicker() }
+            )
         )
     }
 
     private fun applySettingsToUi() {
+        applyOrientationLock()
         mediaButtonController.applyPreferences(
             pauseOnHeadsetDisconnect = settings.pauseOnHeadsetDisconnect,
             mediaButtonsEnabled = settings.mediaButtonsEnabled
@@ -680,6 +767,80 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         }
         val accentColor = ThemeAccentHelper.resolveAccentColor(this, settings.accentTheme)
         binding.seekMaster.progressTintList = ColorStateList.valueOf(accentColor)
+    }
+
+    private fun applyOrientationLock() {
+        requestedOrientation = when (settings.orientationLock) {
+            ScreenOrientationLock.AUTO -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            ScreenOrientationLock.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            ScreenOrientationLock.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
+    }
+
+    private fun cycleOrientationLock() {
+        val next = settings.orientationLock.next()
+        settings = settings.copy(orientationLock = next)
+        settingsStore.save(settings)
+        applyOrientationLock()
+        renderBars()
+        Toast.makeText(this, getString(R.string.orientation_toast_format, orientationLabel(next)), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun orientationLabel(lock: ScreenOrientationLock): String = when (lock) {
+        ScreenOrientationLock.AUTO -> getString(R.string.orientation_auto)
+        ScreenOrientationLock.PORTRAIT -> getString(R.string.orientation_portrait)
+        ScreenOrientationLock.LANDSCAPE -> getString(R.string.orientation_landscape)
+    }
+
+    private fun showSleepTimerDialog() {
+        SleepTimerDialog.show(
+            context = this,
+            timerState = sleepTimer,
+            nowRealtimeMs = SystemClock.elapsedRealtime(),
+            accentTheme = settings.accentTheme,
+            onStartTimer = { mins -> startSleepTimer(mins) },
+            onCancelTimer = { cancelSleepTimer(showToast = true) }
+        )
+    }
+
+    private fun startSleepTimer(minutes: Int) {
+        sleepTimer = SleepTimerState.start(minutes, SystemClock.elapsedRealtime())
+        playerHosts.forEach { it.setSleepFadeMultiplier(1.0f) }
+        uiHandler.removeCallbacks(sleepTimerTicker)
+        uiHandler.post(sleepTimerTicker)
+        renderBars()
+        Toast.makeText(this, getString(R.string.sleep_timer_set_toast, minutes), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun cancelSleepTimer(showToast: Boolean) {
+        sleepTimer = SleepTimerState.inactive()
+        uiHandler.removeCallbacks(sleepTimerTicker)
+        playerHosts.forEach { it.setSleepFadeMultiplier(1.0f) }
+        renderBars()
+        if (showToast) {
+            Toast.makeText(this, R.string.sleep_timer_cancelled_toast, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun stepSleepTimer() {
+        val now = SystemClock.elapsedRealtime()
+        if (!sleepTimer.isActive) return
+        if (sleepTimer.isExpired(now)) {
+            sleepTimer = SleepTimerState.inactive()
+            uiHandler.removeCallbacks(sleepTimerTicker)
+            playerHosts.forEach { it.setSleepFadeMultiplier(1.0f) }
+            updateState(state.setAllVisiblePlaying(false))
+            playerHosts.forEach { it.pauseForLifecycle() }
+            BackgroundAudioService.stop(this)
+            Toast.makeText(this, R.string.sleep_timer_finished_toast, Toast.LENGTH_LONG).show()
+            return
+        }
+        val fade = sleepTimer.fadeMultiplier(now)
+        playerHosts.forEach { it.setSleepFadeMultiplier(fade) }
+        binding.btnSleepTimerBadge.text = getString(
+            R.string.sleep_timer_badge_format,
+            SleepTimerState.formatRemaining(sleepTimer.remainingMs(now))
+        )
     }
 
     private fun showPrivacyDialog() {
@@ -899,50 +1060,129 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         )
     }
 
-    private fun showWorkspacePresetDialog() {
-        WorkspacePresetDialog.show(
-            context = this,
-            presetsProvider = { presetStore.loadAll() },
-            resumeEnabled = resumeStore.isResumeEnabled,
-            onToggleResume = { enabled -> resumeStore.isResumeEnabled = enabled },
-            onClearResumePositions = {
-                resumeStore.clearAll()
-                Toast.makeText(this, R.string.resume_cleared_toast, Toast.LENGTH_SHORT).show()
-            },
-            onSaveNewPreset = { name ->
-                if (state.slots.none { it.hasMedia }) {
-                    Toast.makeText(this, R.string.presets_need_media, Toast.LENGTH_SHORT).show()
-                } else {
-                    val preset = WorkspacePresetCodec.capture(
-                        id = "preset_${System.currentTimeMillis()}",
-                        name = name,
-                        savedAtMs = System.currentTimeMillis(),
-                        state = state,
-                        positionsMs = collectPositions()
-                    )
-                    presetStore.save(preset)
-                    Toast.makeText(this, R.string.presets_saved_toast, Toast.LENGTH_SHORT).show()
-                }
-            },
-            onLoadPreset = { preset -> loadWorkspacePreset(preset) },
-            onDeletePreset = { id ->
-                presetStore.delete(id)
-                Toast.makeText(this, R.string.presets_deleted_toast, Toast.LENGTH_SHORT).show()
-            }
+    private fun persistLastSessionSnapshot() {
+        if (state.slots.none { it.hasMedia }) {
+            lastSessionStore.clear()
+            return
+        }
+        val snapshot = WorkspacePresetCodec.capture(
+            id = "last_session",
+            name = "Last Session",
+            savedAtMs = System.currentTimeMillis(),
+            state = state,
+            positionsMs = collectPositions()
         )
+        lastSessionStore.save(snapshot)
     }
 
-    private fun loadWorkspacePreset(preset: WorkspacePreset) {
-        saveAllLoadedResumePositions()
-        val (restoredState, savedPositions) = WorkspacePresetCodec.restoreToState(preset, state)
-        pendingPresetSeekPositions.clear()
-        pendingPresetSeekPositions.putAll(savedPositions)
-        updateState(restoredState)
-        savedPositions.forEach { (idx, posMs) ->
-            if (restoredState.slots[idx].hasMedia) playerHosts[idx].seekTo(posMs)
+    private fun tryRestoreLastSessionOnStartup() {
+        val saved = lastSessionStore.load() ?: return
+        val readableSlots = saved.slots.filter { snap ->
+            val uriStr = snap.playlist.getOrNull(snap.playlistIndex)?.uriString ?: return@filter false
+            isUriReadable(uriStr)
         }
-        pendingPresetSeekPositions.clear()
-        Toast.makeText(this, getString(R.string.presets_loaded_toast, preset.name), Toast.LENGTH_SHORT).show()
+        if (readableSlots.isEmpty()) return
+
+        val filtered = saved.copy(slots = readableSlots)
+        val (restoredState, savedPositions) = WorkspacePresetCodec.restoreToState(filtered, state)
+        val pausedState = restoredState.setAllVisiblePlaying(false)
+        pendingSessionSeekPositions.clear()
+        pendingSessionSeekPositions.putAll(savedPositions)
+        updateState(pausedState)
+        savedPositions.forEach { (idx, posMs) ->
+            if (pausedState.slots[idx].hasMedia && idx in pausedState.visibleSlotIndices()) {
+                playerHosts[idx].seekTo(posMs)
+            }
+        }
+        pendingSessionSeekPositions.clear()
+        Toast.makeText(
+            this,
+            getString(R.string.session_restored_toast, readableSlots.size),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun isUriReadable(uriString: String): Boolean {
+        return try {
+            contentResolver.openAssetFileDescriptor(Uri.parse(uriString), "r")?.use { true } ?: false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun launchBackupExportPicker() {
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        isLaunchingPicker = true
+        createBackupDocumentLauncher.launch("MultiGridPlay_backup_$stamp.mgpbackup.txt")
+    }
+
+    private fun launchBackupImportPicker() {
+        isLaunchingPicker = true
+        openBackupDocumentLauncher.launch(arrayOf("text/plain", "*/*"))
+    }
+
+    private fun exportBackupToUri(targetUri: Uri) {
+        try {
+            saveAllLoadedResumePositions()
+            persistLastSessionSnapshot()
+            val bundle = AppBackupBundle(
+                settings = settings,
+                resumeEnabled = resumeStore.isResumeEnabled,
+                bookmarks = bookmarkStore.loadAll(),
+                resumePositions = resumeStore.exportMap(),
+                lastSession = lastSessionStore.load()
+            )
+            val payload = AppBackupCodec.encode(bundle)
+            contentResolver.openOutputStream(targetUri, "wt")?.use { out ->
+                out.write(payload.toByteArray(Charsets.UTF_8))
+                out.flush()
+            } ?: error("Cannot open output stream")
+            Toast.makeText(this, R.string.backup_export_success, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                getString(R.string.backup_failed_toast, e.localizedMessage ?: "IO error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    private fun importBackupFromUri(sourceUri: Uri) {
+        try {
+            val raw = contentResolver.openInputStream(sourceUri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(8192)
+                var total = 0
+                while (total < MAX_BACKUP_BYTES) {
+                    val read = input.read(buf, 0, minOf(buf.size, MAX_BACKUP_BYTES - total))
+                    if (read <= 0) break
+                    out.write(buf, 0, read)
+                    total += read
+                }
+                out.toString(Charsets.UTF_8.name())
+            }
+            val bundle = AppBackupCodec.decode(raw)
+            if (bundle == null) {
+                Toast.makeText(this, R.string.backup_invalid_file, Toast.LENGTH_LONG).show()
+                return
+            }
+            settings = bundle.settings
+            settingsStore.save(settings)
+            resumeStore.isResumeEnabled = bundle.resumeEnabled
+            resumeStore.replaceAll(bundle.resumePositions)
+            bookmarkStore.replaceAll(bundle.bookmarks)
+            lastSessionStore.save(bundle.lastSession)
+            state = state.applyDefaultLoopToEmptySlots(settings.defaultLoopEnabled)
+            applySettingsToUi()
+            renderBars()
+            Toast.makeText(this, R.string.backup_import_success, Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                getString(R.string.backup_failed_toast, e.localizedMessage ?: "IO error"),
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     private fun launchCollageExportPicker() {
@@ -1160,10 +1400,17 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.slot1.setWipeClipFraction(if (state.isCompareWipeMode) state.compareWipeFraction else null)
 
         val isSolo = state.soloSlotIndex != null
+        val visibleSet = state.visibleSlotIndices().toSet()
         for (i in 0 until MultiPlayerState.MAX_SLOTS) {
             val slotState = state.slots[i]
-            val initialResume = pendingPresetSeekPositions[i] ?: resumeStore.getResumePositionMs(slotState.uriString)
-            playerHosts[i].applyState(slotState, state.effectiveVolumeForSlot(i), initialResume)
+            val keepHiddenReleased = i !in visibleSet &&
+                slotState.hasMedia &&
+                !slotState.isPlaying &&
+                !playerHosts[i].isPlayerAllocated()
+            if (!keepHiddenReleased) {
+                val initialResume = pendingSessionSeekPositions[i] ?: resumeStore.getResumePositionMs(slotState.uriString)
+                playerHosts[i].applyState(slotState, state.effectiveVolumeForSlot(i), initialResume)
+            }
             slotViews[i].render(
                 state = slotState,
                 isSoloMode = isSolo && state.soloSlotIndex == i,
@@ -1218,12 +1465,47 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnCompareWipeBadge.visibility = if (inWipe) View.VISIBLE else View.GONE
         if (inWipe) ThemeAccentHelper.applyPillState(binding.btnCompareWipeBadge, true, theme)
 
-        // Apply customizable top-bar tool pinning (#40)
+        if (sleepTimer.isActive) {
+            binding.btnSleepTimerBadge.visibility = View.VISIBLE
+            binding.btnSleepTimerBadge.text = getString(
+                R.string.sleep_timer_badge_format,
+                SleepTimerState.formatRemaining(sleepTimer.remainingMs(SystemClock.elapsedRealtime()))
+            )
+            ThemeAccentHelper.applyPillState(binding.btnSleepTimerBadge, true, theme)
+        } else {
+            binding.btnSleepTimerBadge.visibility = View.GONE
+        }
+
+        // Apply customizable top-bar tool order & pinning (#40 + custom ordering)
+        val orderedTools = TopBarTool.decodeOrder(TopBarTool.encodeOrder(settings.topBarToolOrder))
+        if (lastAppliedToolOrder != orderedTools) {
+            val toolViews = mapOf(
+                TopBarTool.MASTER_MUTE to binding.btnMasterMute,
+                TopBarTool.MASTER_SEEK to binding.btnMasterSeek,
+                TopBarTool.SYNC_LOCK to binding.btnSyncLock,
+                TopBarTool.SLEEP_TIMER to binding.btnSleepTimer,
+                TopBarTool.ORIENTATION_LOCK to binding.btnOrientationLock,
+                TopBarTool.BOOKMARKS to binding.btnBookmarks,
+                TopBarTool.COMPARE_WIPE to binding.btnCompareWipe,
+                TopBarTool.FOLDER_FILL to binding.btnFolderFill,
+                TopBarTool.TOUCH_LOCK to binding.btnTouchLock,
+                TopBarTool.BG_AUDIO to binding.btnBgAudio,
+                TopBarTool.EXPORT_MP4 to binding.btnExportCollage,
+                TopBarTool.FULLSCREEN to binding.btnImmersive
+            )
+            binding.pinnedToolsContainer.removeAllViews()
+            orderedTools.forEach { tool ->
+                toolViews[tool]?.let { binding.pinnedToolsContainer.addView(it) }
+            }
+            lastAppliedToolOrder = orderedTools
+        }
+
         val pinned = settings.pinnedTopBarTools
         binding.btnMasterMute.visibility = if (TopBarTool.MASTER_MUTE in pinned) View.VISIBLE else View.GONE
         binding.btnMasterSeek.visibility = if (TopBarTool.MASTER_SEEK in pinned) View.VISIBLE else View.GONE
         binding.btnSyncLock.visibility = if (TopBarTool.SYNC_LOCK in pinned) View.VISIBLE else View.GONE
-        binding.btnPresets.visibility = if (TopBarTool.PRESETS in pinned) View.VISIBLE else View.GONE
+        binding.btnSleepTimer.visibility = if (TopBarTool.SLEEP_TIMER in pinned) View.VISIBLE else View.GONE
+        binding.btnOrientationLock.visibility = if (TopBarTool.ORIENTATION_LOCK in pinned) View.VISIBLE else View.GONE
         binding.btnBookmarks.visibility = if (TopBarTool.BOOKMARKS in pinned) View.VISIBLE else View.GONE
         binding.btnCompareWipe.visibility = if (TopBarTool.COMPARE_WIPE in pinned) View.VISIBLE else View.GONE
         binding.btnFolderFill.visibility = if (TopBarTool.FOLDER_FILL in pinned) View.VISIBLE else View.GONE
@@ -1257,6 +1539,8 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.txtMasterSyncLock.setText(if (syncLocked) R.string.sync_lock_on else R.string.sync_lock_off)
         binding.btnSyncOffsets.visibility = if (syncLocked) View.VISIBLE else View.GONE
 
+        ThemeAccentHelper.applyPillState(binding.btnSleepTimer, sleepTimer.isActive, theme)
+        ThemeAccentHelper.applyPillState(binding.btnOrientationLock, settings.orientationLock != ScreenOrientationLock.AUTO, theme)
         ThemeAccentHelper.applyPillState(binding.btnCompareWipe, inWipe, theme)
         ThemeAccentHelper.applyPillState(binding.btnBgAudio, state.isBackgroundAudioEnabled, theme)
         ThemeAccentHelper.applyPillState(binding.btnTouchLock, state.isTouchLocked, theme)
@@ -1353,6 +1637,10 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     companion object {
         private const val TIMELINE_TICK_MS: Long = 250L
         private const val FAST_TICK_MS: Long = 100L
+        private const val SLEEP_TICK_MS: Long = 500L
+        private const val SLEEP_FADE_TICK_MS: Long = 150L
+        private const val SLEEP_FADE_FAST_WINDOW_MS: Long = 12_000L
+        private const val MAX_BACKUP_BYTES: Int = 2 * 1024 * 1024
         private const val AB_LOOP_PRE_MARGIN_MS: Long = 200L
         private const val DRIFT_CORRECTION_COOLDOWN_MS: Long = 2_000L
         private const val ALIGN_BEFORE_PLAY_THRESHOLD_MS: Long = 200L

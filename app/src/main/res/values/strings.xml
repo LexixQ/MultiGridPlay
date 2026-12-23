@@ -17,8 +17,8 @@
     <string name="immersive_desc">Fullscreen mode</string>
     <string name="privacy_desc">Privacy information</string>
     <string name="show_controls_bar">Show Bar</string>
-    <string name="privacy_title">100% Offline &amp; Minimal Permissions</string>
-    <string name="privacy_body">MultiGridPlay runs completely offline without network permissions or broad gallery access.\n\n• Network (INTERNET): Absent — zero data can leave your device.\n• File Access: Read-only access is granted solely to files you pick through Android\'s system document picker.\n• Audio Focus: Disabled — up to 4 videos play simultaneously with mixed audio without pausing each other.</string>
+    <string name="privacy_title" formatted="false">100% Offline &amp; Minimal Permissions</string>
+    <string name="privacy_body">MultiGridPlay runs completely offline without network permissions or broad gallery access.\n\n• Network (INTERNET): Absent — zero data can leave your device.\n• File Access: Read-only access is granted solely to files you pick through Android\'s system document picker.\n• Audio Focus: Disabled — up to 9 videos play simultaneously with mixed audio without pausing each other.</string>
     <string name="ok">OK</string>
     <string name="error_playback_prefix">Playback failed: %1$s</string>
     <string name="error_unknown">Unknown playback error</string>
@@ -80,7 +80,8 @@
     <string name="bg_audio_off_toast">Background audio OFF</string>
     <string name="bg_audio_channel_name">Background Audio Playback</string>
     <string name="bg_audio_notification_text">Playing %1$d video(s) in background</string>
-    <string name="presets_desc">Workspace presets &amp; resume settings</string>
+    <string name="sleep_timer_desc">Sleep timer with fade-out</string>
+    <string name="orientation_lock_desc">Screen orientation lock</string>
     <string name="export_desc">Export offline grid MP4 collage</string>
     <string name="frame_prev_label" translatable="false">-1f</string>
     <string name="frame_next_label" translatable="false">+1f</string>
@@ -90,13 +91,20 @@
     <string name="flip_h_desc">Mirror horizontally</string>
     <string name="flip_v_desc">Mirror vertically</string>
     <string name="reset_zoom_label" translatable="false">1x</string>
-    <string name="audio_tune_desc">Audio tracks &amp; sync delay</string>
+    <string name="audio_tune_desc">Audio tracks, stereo pan &amp; sync delay</string>
     <string name="playlist_desc">Slot playlist queue</string>
     <string name="audio_track_fallback">Audio Track %1$d</string>
-    <string name="audio_dialog_title">Audio &amp; Sync — Slot %1$d</string>
+    <string name="audio_dialog_title">Audio &amp; Balance — Slot %1$d</string>
     <string name="audio_tracks_header">Audio Tracks</string>
     <string name="audio_no_extra_tracks">Default audio track</string>
     <string name="audio_delay_header_format">Audio Sync Delay: %1$s</string>
+    <string name="audio_pan_header_format">Stereo Balance: %1$s</string>
+    <string name="pan_left_short" translatable="false">L</string>
+    <string name="pan_center_short" translatable="false">C</string>
+    <string name="pan_right_short" translatable="false">R</string>
+    <string name="pan_left_label">Left (%1$d%%)</string>
+    <string name="pan_center_label">Center</string>
+    <string name="pan_right_label">Right (%1$d%%)</string>
     <string name="delay_minus_250" translatable="false">-250ms</string>
     <string name="delay_minus_50" translatable="false">-50ms</string>
     <string name="delay_zero" translatable="false">0ms</string>
@@ -109,19 +117,8 @@
     <string name="playlist_prev">Prev</string>
     <string name="playlist_next">Next</string>
     <string name="playlist_remove_hint">Tap to play • Long-press to remove</string>
-    <string name="presets_dialog_title">Workspace Presets &amp; Resume</string>
-    <string name="presets_save_current">+ Save Current Workspace</string>
-    <string name="presets_save_dialog_title">Save Workspace Preset</string>
-    <string name="presets_name_hint">Preset name (e.g. Dual Study, Concert 3-Cam)</string>
     <string name="presets_save_btn">Save</string>
     <string name="presets_cancel_btn">Cancel</string>
-    <string name="presets_saved_toast">Workspace preset saved</string>
-    <string name="presets_loaded_toast">Preset loaded: %1$s</string>
-    <string name="presets_deleted_toast">Preset deleted</string>
-    <string name="presets_empty">No saved presets yet</string>
-    <string name="presets_need_media">Load at least 1 video before saving a preset</string>
-    <string name="presets_summary_format">%1$s • %2$d video(s)</string>
-    <string name="presets_load_btn">Load</string>
     <string name="presets_delete_btn">Delete</string>
     <string name="resume_toggle_label">Auto-resume videos from last position</string>
     <string name="resume_clear_btn">Clear Saved Positions</string>
@@ -181,11 +178,18 @@
     <string name="settings_default_loop">Loop videos by default</string>
     <string name="settings_headset_pause">Auto-pause when headset disconnects</string>
     <string name="settings_media_buttons">Enable headset &amp; lockscreen media buttons</string>
-    <string name="settings_pinned_tools_header">Pinned Top-Bar Shortcuts</string>
+    <string name="settings_pinned_tools_header">Top-Bar Shortcuts &amp; Order</string>
+    <string name="settings_toolbar_order_hint">Check to pin in top bar • Use arrows to reorder</string>
+    <string name="settings_toolbar_reset_btn">Reset Default Bar</string>
+    <string name="move_up_desc">Move tool left</string>
+    <string name="move_down_desc">Move tool right</string>
+    <string name="arrow_up_symbol" translatable="false">▲</string>
+    <string name="arrow_down_symbol" translatable="false">▼</string>
     <string name="tool_name_master_mute">Master Mute</string>
     <string name="tool_name_master_seek">Master Seek Bar</string>
     <string name="tool_name_sync_lock">Multi-Cam Sync Lock</string>
-    <string name="tool_name_presets">Workspace Presets &amp; Resume</string>
+    <string name="tool_name_sleep_timer">Sleep Timer</string>
+    <string name="tool_name_orientation_lock">Orientation Lock</string>
     <string name="tool_name_bookmarks">Timeline Bookmarks</string>
     <string name="tool_name_compare_wipe">Split-Wipe Compare</string>
     <string name="tool_name_folder_fill">Auto-Fill from Folder</string>
@@ -196,4 +200,33 @@
     <string name="tool_status_on">ON</string>
     <string name="tool_status_off">OFF</string>
     <string name="foldable_hinge_toast">Aligned split to foldable hinge</string>
+    <string name="sleep_timer_title">Sleep Timer</string>
+    <string name="sleep_timer_subtitle">Audio fades out smoothly over the final 10 seconds, then all videos pause automatically.</string>
+    <string name="sleep_timer_active_format">Active: %1$s remaining</string>
+    <string name="sleep_timer_min_format">%1$d min</string>
+    <string name="sleep_timer_custom_hint">Custom minutes (1–480)</string>
+    <string name="sleep_timer_set_btn">Start Timer</string>
+    <string name="sleep_timer_cancel_btn">Stop Timer</string>
+    <string name="sleep_timer_set_toast">Sleep timer set for %1$d min</string>
+    <string name="sleep_timer_cancelled_toast">Sleep timer cancelled</string>
+    <string name="sleep_timer_finished_toast">Sleep timer finished — playback paused</string>
+    <string name="sleep_timer_invalid_toast">Enter a valid number of minutes (1–480)</string>
+    <string name="sleep_timer_badge_format" translatable="false">⏱ %1$s</string>
+    <string name="settings_orientation_header">Screen Orientation Lock</string>
+    <string name="orientation_auto">Auto</string>
+    <string name="orientation_portrait">Portrait</string>
+    <string name="orientation_landscape">Landscape</string>
+    <string name="orientation_toast_format">Orientation: %1$s</string>
+    <string name="settings_session_header">Session &amp; Resume</string>
+    <string name="settings_auto_restore_session">Auto-restore last session on startup</string>
+    <string name="settings_clear_session_btn">Clear Last Session</string>
+    <string name="session_restored_toast">Last session restored (%1$d video(s))</string>
+    <string name="session_cleared_toast">Saved session cleared</string>
+    <string name="settings_backup_header">Offline Backup &amp; Restore</string>
+    <string name="backup_export_btn">Export Backup</string>
+    <string name="backup_import_btn">Import Backup</string>
+    <string name="backup_export_success">Backup exported successfully</string>
+    <string name="backup_import_success">Backup restored successfully</string>
+    <string name="backup_failed_toast">Backup error: %1$s</string>
+    <string name="backup_invalid_file">Invalid or corrupted backup file</string>
 </resources>

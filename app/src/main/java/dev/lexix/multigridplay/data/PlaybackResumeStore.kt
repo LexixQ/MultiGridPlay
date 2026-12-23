@@ -110,6 +110,20 @@ class PlaybackResumeStore(context: Context) {
         return cache[uriString] ?: 0L
     }
 
+    fun exportMap(): Map<String, Long> = LinkedHashMap(cache)
+
+    fun replaceAll(entries: Map<String, Long>) {
+        val sanitized = LinkedHashMap<String, Long>()
+        for ((uri, pos) in entries) {
+            if (uri.isNotBlank() && pos >= ResumePositionCodec.MIN_RESUME_MS) {
+                sanitized[uri] = pos
+                if (sanitized.size >= ResumePositionCodec.MAX_ENTRIES) break
+            }
+        }
+        cache = sanitized
+        prefs.edit().putString(KEY_POSITIONS, ResumePositionCodec.encode(cache)).apply()
+    }
+
     fun clearAll() {
         cache.clear()
         prefs.edit().remove(KEY_POSITIONS).apply()

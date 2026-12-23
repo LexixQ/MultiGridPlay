@@ -21,6 +21,7 @@ data class SlotState(
     val isZoomFill: Boolean = false,
     val transform: VideoTransformState = VideoTransformState(),
     val audioDelayMs: Long = 0L,
+    val stereoPan: Float = 0f,
     val abLoopStartMs: Long? = null,
     val abLoopEndMs: Long? = null,
     val controlsVisible: Boolean = false,
@@ -51,6 +52,9 @@ data class SlotState(
     val isBoosted: Boolean
         get() = !isMuted && effectiveVolume > 1.001f
 
+    val isStereoPanned: Boolean
+        get() = kotlin.math.abs(stereoPan) >= PAN_EPSILON
+
     val volumePercent: Int
         get() = (effectiveVolume * 100f).toInt().coerceIn(0, MAX_VOLUME_PERCENT)
 
@@ -59,7 +63,18 @@ data class SlotState(
         const val MAX_VOLUME_PERCENT: Int = 200
         const val MAX_AUDIO_DELAY_MS: Long = 2_000L
         const val MIN_AB_SPAN_MS: Long = 300L
+        const val PAN_EPSILON: Float = 0.02f
         val SPEED_STEPS: List<Float> = listOf(0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f, 4.0f)
+
+        fun formatStereoPanBadge(pan: Float): String? {
+            if (!pan.isFinite() || kotlin.math.abs(pan) < PAN_EPSILON) return null
+            val pct = kotlin.math.round(kotlin.math.abs(pan).coerceIn(0f, 1f) * 100f).toInt()
+            return if (pan < 0f) {
+                if (pct >= 98) "L" else "L$pct"
+            } else {
+                if (pct >= 98) "R" else "R$pct"
+            }
+        }
 
         fun formatSpeed(speed: Float): String {
             return if (speed % 1f == 0f) {

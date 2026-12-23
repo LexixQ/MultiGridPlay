@@ -265,6 +265,7 @@ class VideoSlotView @JvmOverloads constructor(
         val badges = buildList {
             if (syncOffsetBadge != null) add(syncOffsetBadge)
             if (state.hasPlaylist) add("${state.playlistIndex + 1}/${state.playlist.size}")
+            SlotState.formatStereoPanBadge(state.stereoPan)?.let { add(it) }
             if (state.audioDelayMs != 0L) add(SlotState.formatAudioDelayMs(state.audioDelayMs))
         }
         binding.txtTitle.text = if (badges.isNotEmpty()) {
@@ -391,7 +392,7 @@ class VideoSlotView @JvmOverloads constructor(
             context.getString(R.string.reset_zoom_label)
         }
         binding.btnAudioTune.setBackgroundResource(
-            if (state.audioDelayMs != 0L) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+            if (state.audioDelayMs != 0L || state.isStereoPanned) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
         )
         binding.btnPlaylist.setBackgroundResource(
             if (state.hasPlaylist) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive

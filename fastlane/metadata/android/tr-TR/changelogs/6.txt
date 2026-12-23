@@ -1,0 +1,8 @@
+- Kulaklık için bölme başına Stereo L/R Denge / Yönlendirme (L / C / R + sürgü)
+- 10 saniye yumuşak ses kısılmalı Uyku Zamanlayıcı (15/30/45/60 dk veya özel süre)
+- Uygulama içi Ekran Yönü Kilidi (Otomatik / Dikey / Yatay)
+- Açılışta Son Oturumu Otomatik Geri Yükleme (elle preset yerine)
+- Ayarlar'dan üst çubuk kısayollarının yerini/sırasını değiştirme
+- Android SAF üzerinden Çevrimdışı Yedekle / Geri Yükle
+- R8 kod/kaynak küçültme ve gizli bölmeler için güvenli bellek koruması
+- 6 yeni uygulama dili: Almanca, İspanyolca, Fransızca, Rusça, Brezilya Portekizcesi, Japonca (toplam 8 dil)

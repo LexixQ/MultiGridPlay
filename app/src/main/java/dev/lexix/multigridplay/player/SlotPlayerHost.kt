@@ -60,6 +60,7 @@ class SlotPlayerHost(
     private val boostProcessor = VolumeBoostAudioProcessor()
     private var lastTargetOutputVolume: Float = 1.0f
     private var currentDuckMultiplier: Float = 1.0f
+    private var currentSleepFadeMultiplier: Float = 1.0f
 
     @Volatile
     private var audioDelayUs: Long = 0L
@@ -148,6 +149,7 @@ class SlotPlayerHost(
         }
 
         audioDelayUs = state.audioDelayMs * 1_000L
+        boostProcessor.setStereoPan(state.stereoPan)
 
         lastTargetOutputVolume = outputVolume.coerceIn(0f, SlotState.MAX_VOLUME)
         applyEffectiveVolumeAndBoost(player)
@@ -325,8 +327,18 @@ class SlotPlayerHost(
         exoPlayer?.let { applyEffectiveVolumeAndBoost(it) }
     }
 
+    fun setSleepFadeMultiplier(multiplier: Float) {
+        val clamped = multiplier.coerceIn(0.0f, 1.0f)
+        if (kotlin.math.abs(clamped - currentSleepFadeMultiplier) < 0.005f) return
+        currentSleepFadeMultiplier = clamped
+        exoPlayer?.let { applyEffectiveVolumeAndBoost(it) }
+    }
+
+    fun isPlayerAllocated(): Boolean = exoPlayer != null
+
     private fun applyEffectiveVolumeAndBoost(player: ExoPlayer) {
-        val combined = (lastTargetOutputVolume * currentDuckMultiplier).coerceIn(0f, SlotState.MAX_VOLUME)
+        val combined = (lastTargetOutputVolume * currentDuckMultiplier * currentSleepFadeMultiplier)
+            .coerceIn(0f, SlotState.MAX_VOLUME)
         player.volume = combined.coerceIn(0f, 1f)
         boostProcessor.setBoostGain(VolumeBoostAudioProcessor.boostGainForVolume(combined))
     }

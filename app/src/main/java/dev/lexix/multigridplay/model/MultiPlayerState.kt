@@ -624,6 +624,13 @@ data class MultiPlayerState(
         return updateSlot(slotIndex) { if (!it.hasMedia) it else it.copy(audioDelayMs = clamped) }
     }
 
+    fun setSlotStereoPan(slotIndex: Int, rawPan: Float): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS) return this
+        val clamped = if (rawPan.isFinite()) rawPan.coerceIn(-1f, 1f) else 0f
+        val snapped = if (kotlin.math.abs(clamped) < SlotState.PAN_EPSILON) 0f else clamped
+        return updateSlot(slotIndex) { if (!it.hasMedia) it else it.copy(stereoPan = snapped) }
+    }
+
     fun nudgeSlotAudioDelay(slotIndex: Int, deltaMs: Long): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
         return setSlotAudioDelay(slotIndex, slots[slotIndex].audioDelayMs + deltaMs)

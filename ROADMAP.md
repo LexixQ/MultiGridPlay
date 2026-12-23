@@ -9,6 +9,18 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
+## `v0.2.2` — Stereo L/R Pan, Sleep Timer, Orientation Lock, Auto-Restore, R8, Offline Backup & 8 Languages (Shipped)
+- [x] Per-slot **Stereo L/R Balance / Panning** inside `VolumeBoostAudioProcessor` (`L` / `C` / `R` chips + slider) for dual-stream headphone listening
+- [x] **Sleep Timer** (`15` / `30` / `45` / `60 min` + custom) with live top-bar countdown badge and smooth 10-second linear audio fade-out
+- [x] **In-App Screen Orientation Lock** (`Auto` / `Portrait` / `Landscape`) from Settings, `⋯ Tools`, or pinnable top-bar shortcut
+- [x] **Auto-Restore Last Session** replacing manual named presets — automatically saves active grid/audio/positions on exit and restores paused on next startup
+- [x] **Customizable Top-Bar Button Order** (`▲` / `▼` reorder + pin toggles + reset default bar inside Settings)
+- [x] **R8 Code & Resource Shrinking** (`isMinifyEnabled = true`, `isShrinkResources = true`) and non-disruptive `onTrimMemory` low-RAM guard for hidden paused slots
+- [x] **Offline Backup Export / Import** via Android SAF (`AppBackupCodec` covering settings, toolbar order/pins, bookmarks, resume map, and last session)
+- [x] **8 In-App UI Languages** (`en`, `tr`, `de`, `es`, `fr`, `ru`, `pt-rBR`, `ja`) with Android 13+ `locales_config.xml` support
+
+---
+
 ## `v0.2.1` — Customizable Toolbar, Settings, Smart Ducking, Split-Wipe, Foldables & Fastlane (Shipped)
 - [x] Streamlined top bar with consolidated `⋯ Tools` menu and customizable pinned shortcuts
 - [x] In-app Settings dialog (accent themes including Material You, double-tap seek step, startup layout, subtitle size, default loop)
@@ -67,8 +79,8 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 Priorities for upcoming releases are selected from this backlog and scheduled via GitHub Milestones.
 
-### Community & Localization
-- [ ] Additional in-app UI translations (German, Spanish, French, Russian, Japanese, etc.) while keeping core repository docs in English and Turkish
+### Community & Distribution
+- [ ] Optional first-launch quick-tip card for discoverability of gestures and multi-audio controls
 - [ ] Community F-Droid / IzzyOnDroid submission and reproducible build verification
 
 ---

@@ -39,12 +39,12 @@ Yerleşik çoklu ses (Multi Sound) özelliği sunmayan Android cihazlar (örneğ
 Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in **Audio Focus (Ses Odağı)** politikası devreye girer ve ilk videoyu otomatik olarak duraklatır ya da sesini keser. Android 15 ile birlikte eski `appops TAKE_AUDIO_FOCUS` geçici çözümleri de `AudioService` sertleştirmesi yüzünden güvenilmez hale gelmiştir.
 
 **MultiGridPlay**, bu sorunu tek bir hafif uygulama içinde doğal olarak çözer:
-- Her bölme kendi bağımsız **Jetpack Media3 (ExoPlayer)** örneğini `handleAudioFocus = false` ile çalıştırır; böylece Android'in `AudioFlinger` ses karıştırıcısı 4 videonun sesini birbirini kesmeden aynı anda oynatır.
+- Her bölme kendi bağımsız **Jetpack Media3 (ExoPlayer)** örneğini `handleAudioFocus = false` ile çalıştırır; böylece Android'in `AudioFlinger` ses karıştırıcısı 9 videoya kadar sesi birbirini kesmeden aynı anda oynatır.
 - Videolar yalnızca Android'in **Storage Access Framework** (`OpenDocument` / `OpenMultipleDocuments`) sistem dosya seçicisiyle açılır; internet izni veya geniş galeri tarama izni kullanılmaz.
 
 ---
 
-## Özellikler (`v0.2.1`)
+## Özellikler (`v0.2.2`)
 
 - **Esnek, Asimetrik, Geniş Izgara ve Karşılaştırma Modları (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Tek tam ekran bölme
@@ -58,17 +58,18 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 - **Bölme Başına Bağımsız Görüntü, Ses ve Oynatma Listesi Kontrolleri (videoya dokunarak aç/kapat):**
   - Oynat / Duraklat, zaman çubuğu, **kare kare ilerleme** (`-1f` / `+1f`) ve **A–B aralığı döngüsü**
   - **Ayarlanabilir çift dokunma jestleri** (`±5s` / `±10s` / `±15s`), **parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma**, **90° döndürme** ve **yatay/dikey ayna çevirme**
-  - Bağımsız ses sürgüsü (`%0`–`%200`, `+12 dB` yazılımsal **Ses Yükseltici**), Sessiz hafızası, **tek tık Ses Odaklama (`🎧`)**, **isteğe bağlı Akıllı Ses Önceliği (Audio Ducking)**, **çoklu ses izi seçimi** ve **canlı `±ms` ses senkron gecikmesi** (`-2000ms`..`+2000ms`)
+  - Bağımsız ses sürgüsü (`%0`–`%200`, `+12 dB` yazılımsal **Ses Yükseltici**), **Bölme Başına Stereo L/R Denge / Yönlendirme** (kulaklıkta sol/sağ kulağa bağımsız ses yönlendirme), Sessiz hafızası, **tek tık Ses Odaklama (`🎧`)**, **isteğe bağlı Akıllı Ses Önceliği (Audio Ducking)**, **çoklu ses izi seçimi** ve **canlı `±ms` ses senkron gecikmesi** (`-2000ms`..`+2000ms`)
   - **Bölme başına oynatma listesi** (otomatik sonraki video, karışık/shuffle, önceki/sonraki ve kuyruk yönetimi)
   - **Bölme başına altyazı (`CC`):** ayarlanabilir yazı boyutuyla gömülü izler veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyaları
   - Döngü tuşu, genişletilmiş hız aralığı (`0.25x`–`4x`), Sığdır/Doldur, Solo tam ekran, değiştir ve kapat
 - **Özelleştirilebilir Üst Çubuk, `⋯ Araçlar` Menüsü ve Toplu Çubuk:**
-  - Sadeleştirilmiş üst çubuk, tek noktada **`⋯ Araçlar` menüsü** ve **Ayarlar** içinden kısayol sabitleme
+  - Sadeleştirilmiş üst çubuk, tek noktada **`⋯ Araçlar` menüsü** ve **Ayarlar** içinden kısayol sabitleme ile **üst çubuk düğme sırasını özelleştirme** (`▲` / `▼` ve varsayılana sıfırlama)
   - Çoklu video seçici, **Klasörden Otomatik Doldurma** (`OpenDocumentTree` sıralı/karışık) ve **Android Paylaş menüsü desteği** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
   - Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), **Ana Sustur ve Ana Ses Çubuğu (`%0`–`%100`)**, **Toplu Hız Eşitleme (`0.25x`–`4x`)**
   - Açılır/kapanır **Toplu Zaman Çubuğu** (`±5s` / `±10s`), **Çoklu Kamera Ofset Kilidi** (`±0.2s` / `±1s`) ve **Zaman İşaretleri (Bookmarks)**
-  - **Oturum Kayıtları ve Kaldığı Yerden Devam**, **Dokunma Kilidi**, **isteğe bağlı Kulaklık Kopunca Duraklatma ve Medya Tuşları**, **isteğe bağlı Arka Plan Sesi**, **çevrimdışı kolaj MP4 dışa aktarma** ve **Uygulama İçi Ayarlar** (Nothing Kırmızı, Monokrom, Mavi, Zümrüt, Material You canlı tema vurguları)
-- **Katlanabilir Cihazlar, Klavye, Kod Çözücü Yedeği ve Dil Desteği:** Katlanabilir ekranlarda menteşe hizalamalı bölme (`Jetpack WindowManager`), donanım klavye/D-Pad kısayolları, otomatik donanım→yazılım çözücü geçişi, F-Droid / IzzyOnDroid Fastlane meta verileri ve İngilizce / Türkçe (`tr`) dil desteği.
+  - **Uyku Zamanlayıcı** (`15` / `30` / `45` / `60 dk` veya özel süre), canlı geri sayım rozeti ve son **10 saniyede yumuşak ses kısılması**, ayrıca **Uygulama İçi Ekran Yönü Kilidi** (`Otomatik` / `Dikey` / `Yatay`)
+  - **Son Oturumu Otomatik Geri Yükleme ve Kaldığı Yerden Devam**, **Çevrimdışı Yedekle / Geri Yükle** (ayarlar, üst çubuk düzeni, zaman işaretleri, kaldığı konumlar ve son oturum SAF dosyasına aktarılır), **Dokunma Kilidi**, **isteğe bağlı Kulaklık Kopunca Duraklatma ve Medya Tuşları**, **isteğe bağlı Arka Plan Sesi**, **çevrimdışı kolaj MP4 dışa aktarma** ve **Uygulama İçi Ayarlar** (Nothing Kırmızı, Monokrom, Mavi, Zümrüt, Material You canlı tema vurguları)
+- **Performans, Katlanabilir Cihazlar, Klavye ve 8 Uygulama Dili:** R8 kod/kaynak küçültme, gizli duraklatılmış bölmeler için güvenli `onTrimMemory` bellek koruması, katlanabilir ekran menteşe hizalamalı bölme (`Jetpack WindowManager`), donanım klavye/D-Pad kısayolları, otomatik donanım→yazılım çözücü geçişi, F-Droid / IzzyOnDroid Fastlane meta verileri ve **8 uygulama arayüz dili** (İngilizce, Türkçe, Almanca, İspanyolca, Fransızca, Rusça, Brezilya Portekizcesi, Japonca — Android 13+ uygulama bazlı dil seçici desteğiyle).
 
 ---
 

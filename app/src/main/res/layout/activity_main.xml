@@ -189,6 +189,22 @@
                     android:textStyle="bold"
                     android:visibility="gone" />
 
+                <!-- Active Sleep Timer Countdown Badge (#50) -->
+                <TextView
+                    android:id="@+id/btnSleepTimerBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_active"
+                    android:fontFamily="monospace"
+                    android:gravity="center"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="10dp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
                 <!-- Multi-Video Picker -->
                 <LinearLayout
                     android:id="@+id/btnPickMulti"
@@ -251,140 +267,164 @@
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_replay" />
 
-                <!-- Master Mute (#14) -->
-                <ImageButton
-                    android:id="@+id/btnMasterMute"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/master_mute_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_volume_on" />
+                <!-- Reorderable & Pinnable Top-Bar Tool Shortcuts (#40 + v0.2.2 custom order) -->
+                <LinearLayout
+                    android:id="@+id/pinnedToolsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <!-- Toggle Master Seek & Jump Bar (#18) -->
-                <ImageButton
-                    android:id="@+id/btnMasterSeek"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/master_seek_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_master_seek" />
+                    <!-- Master Mute (#14) -->
+                    <ImageButton
+                        android:id="@+id/btnMasterMute"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/master_mute_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_volume_on" />
 
-                <!-- Multi-Cam Reference Offset Lock (#19) -->
-                <ImageButton
-                    android:id="@+id/btnSyncLock"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/sync_lock_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_sync_lock" />
+                    <!-- Toggle Master Seek & Jump Bar (#18) -->
+                    <ImageButton
+                        android:id="@+id/btnMasterSeek"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/master_seek_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_master_seek" />
 
-                <!-- Workspace Presets & Resume (#27, #28) -->
-                <ImageButton
-                    android:id="@+id/btnPresets"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/presets_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_presets" />
+                    <!-- Multi-Cam Reference Offset Lock (#19) -->
+                    <ImageButton
+                        android:id="@+id/btnSyncLock"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/sync_lock_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_sync_lock" />
 
-                <!-- Timeline Bookmarks (#44) -->
-                <ImageButton
-                    android:id="@+id/btnBookmarks"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/bookmarks_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_bookmark"
-                    android:visibility="gone" />
+                    <!-- Sleep Timer (#50) -->
+                    <ImageButton
+                        android:id="@+id/btnSleepTimer"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/sleep_timer_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_sleep_timer"
+                        android:visibility="gone" />
 
-                <!-- Split-Wipe Compare (#41) -->
-                <ImageButton
-                    android:id="@+id/btnCompareWipe"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/compare_wipe_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_compare_wipe"
-                    android:visibility="gone" />
+                    <!-- Screen Orientation Lock (#51) -->
+                    <ImageButton
+                        android:id="@+id/btnOrientationLock"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/orientation_lock_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_screen_rotation"
+                        android:visibility="gone" />
 
-                <!-- Folder Auto-Fill (#43) -->
-                <ImageButton
-                    android:id="@+id/btnFolderFill"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/folder_fill_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_folder_tree"
-                    android:visibility="gone" />
+                    <!-- Timeline Bookmarks (#44) -->
+                    <ImageButton
+                        android:id="@+id/btnBookmarks"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/bookmarks_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_bookmark"
+                        android:visibility="gone" />
 
-                <!-- Touch Lock (#23) -->
-                <ImageButton
-                    android:id="@+id/btnTouchLock"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/touch_lock_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_lock" />
+                    <!-- Split-Wipe Compare (#41) -->
+                    <ImageButton
+                        android:id="@+id/btnCompareWipe"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/compare_wipe_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_compare_wipe"
+                        android:visibility="gone" />
 
-                <!-- Background / Screen-Off Audio (#32) -->
-                <ImageButton
-                    android:id="@+id/btnBgAudio"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="5dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/bg_audio_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_bg_audio" />
+                    <!-- Folder Auto-Fill (#43) -->
+                    <ImageButton
+                        android:id="@+id/btnFolderFill"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/folder_fill_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_folder_tree"
+                        android:visibility="gone" />
 
-                <!-- Offline MP4 Collage Export (#33) -->
-                <ImageButton
-                    android:id="@+id/btnExportCollage"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/export_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_export" />
+                    <!-- Touch Lock (#23) -->
+                    <ImageButton
+                        android:id="@+id/btnTouchLock"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/touch_lock_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_lock" />
 
-                <!-- Fullscreen / Immersive -->
-                <ImageButton
-                    android:id="@+id/btnImmersive"
-                    android:layout_width="34dp"
-                    android:layout_height="32dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_pill_inactive"
-                    android:contentDescription="@string/immersive_desc"
-                    android:padding="6dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_fullscreen" />
+                    <!-- Background / Screen-Off Audio (#32) -->
+                    <ImageButton
+                        android:id="@+id/btnBgAudio"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/bg_audio_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_bg_audio" />
+
+                    <!-- Offline MP4 Collage Export (#33) -->
+                    <ImageButton
+                        android:id="@+id/btnExportCollage"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/export_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_export" />
+
+                    <!-- Fullscreen / Immersive -->
+                    <ImageButton
+                        android:id="@+id/btnImmersive"
+                        android:layout_width="34dp"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="5dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/immersive_desc"
+                        android:padding="6dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_fullscreen" />
+
+                </LinearLayout>
 
                 <!-- Consolidated Tools Menu (#40) & Settings (#46) -->
                 <ImageButton

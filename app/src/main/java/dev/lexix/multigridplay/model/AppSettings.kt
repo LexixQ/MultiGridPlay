@@ -12,11 +12,28 @@ enum class AccentTheme(val id: String) {
     }
 }
 
+enum class ScreenOrientationLock(val id: String) {
+    AUTO("auto"),
+    PORTRAIT("portrait"),
+    LANDSCAPE("landscape");
+
+    fun next(): ScreenOrientationLock = when (this) {
+        AUTO -> PORTRAIT
+        PORTRAIT -> LANDSCAPE
+        LANDSCAPE -> AUTO
+    }
+
+    companion object {
+        fun fromId(id: String?): ScreenOrientationLock = entries.firstOrNull { it.id == id } ?: AUTO
+    }
+}
+
 enum class TopBarTool(val id: String) {
     MASTER_MUTE("master_mute"),
     MASTER_SEEK("master_seek"),
     SYNC_LOCK("sync_lock"),
-    PRESETS("presets"),
+    SLEEP_TIMER("sleep_timer"),
+    ORIENTATION_LOCK("orientation_lock"),
     BOOKMARKS("bookmarks"),
     COMPARE_WIPE("compare_wipe"),
     FOLDER_FILL("folder_fill"),
@@ -26,6 +43,8 @@ enum class TopBarTool(val id: String) {
     FULLSCREEN("fullscreen");
 
     companion object {
+        val DEFAULT_ORDER: List<TopBarTool> = entries.toList()
+
         val DEFAULT_PINNED: Set<TopBarTool> = setOf(
             MASTER_MUTE,
             MASTER_SEEK,
@@ -41,11 +60,27 @@ enum class TopBarTool(val id: String) {
         }
 
         fun encodeSet(tools: Set<TopBarTool>): String = tools.joinToString(",") { it.id }
+
+        fun decodeOrder(raw: String?): List<TopBarTool> {
+            if (raw.isNullOrBlank()) return DEFAULT_ORDER
+            val seen = LinkedHashSet<TopBarTool>()
+            for (token in raw.split(',')) {
+                val matched = entries.firstOrNull { it.id == token.trim() }
+                if (matched != null) seen.add(matched)
+            }
+            for (fallback in DEFAULT_ORDER) {
+                seen.add(fallback)
+            }
+            return seen.toList()
+        }
+
+        fun encodeOrder(order: List<TopBarTool>): String =
+            decodeOrder(order.joinToString(",") { it.id }).joinToString(",") { it.id }
     }
 }
 
 /**
- * Immutable user preferences model (#36, #40, #46).
+ * Immutable user preferences model (#36, #40, #46, #51, #52, reorderable top bar).
  */
 data class AppSettings(
     val doubleTapSeekSeconds: Int = DEFAULT_DOUBLE_TAP_SEC,
@@ -53,9 +88,12 @@ data class AppSettings(
     val defaultLoopEnabled: Boolean = true,
     val subtitleFontFraction: Float = SUBTITLE_NORMAL,
     val accentTheme: AccentTheme = AccentTheme.NOTHING_RED,
+    val orientationLock: ScreenOrientationLock = ScreenOrientationLock.AUTO,
+    val autoRestoreLastSession: Boolean = true,
     val pauseOnHeadsetDisconnect: Boolean = true,
     val mediaButtonsEnabled: Boolean = true,
-    val pinnedTopBarTools: Set<TopBarTool> = TopBarTool.DEFAULT_PINNED
+    val pinnedTopBarTools: Set<TopBarTool> = TopBarTool.DEFAULT_PINNED,
+    val topBarToolOrder: List<TopBarTool> = TopBarTool.DEFAULT_ORDER
 ) {
     val doubleTapSeekMs: Long
         get() = doubleTapSeekSeconds.coerceIn(3, 30) * 1_000L
@@ -73,6 +111,25 @@ data class AppSettings(
         val next = if (tool in pinnedTopBarTools) pinnedTopBarTools - tool else pinnedTopBarTools + tool
         return copy(pinnedTopBarTools = next)
     }
+
+    fun moveTopBarTool(tool: TopBarTool, delta: Int): AppSettings {
+        val normalized = TopBarTool.decodeOrder(TopBarTool.encodeOrder(topBarToolOrder)).toMutableList()
+        val index = normalized.indexOf(tool)
+        if (index < 0) return this
+        val target = (index + delta).coerceIn(0, normalized.lastIndex)
+        if (target == index) return this
+        normalized.removeAt(index)
+        normalized.add(target, tool)
+        return copy(topBarToolOrder = normalized.toList())
+    }
+
+    fun resetTopBarCustomization(): AppSettings = copy(
+        pinnedTopBarTools = TopBarTool.DEFAULT_PINNED,
+        topBarToolOrder = TopBarTool.DEFAULT_ORDER
+    )
+
+    fun orderedPinnedTools(): List<TopBarTool> =
+        TopBarTool.decodeOrder(TopBarTool.encodeOrder(topBarToolOrder)).filter { it in pinnedTopBarTools }
 
     companion object {
         const val DEFAULT_DOUBLE_TAP_SEC: Int = 5

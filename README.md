@@ -39,12 +39,12 @@ Designed for Android devices without a built-in multi-sound feature (such as **N
 On stock Android and Nothing OS, starting a second video triggers Android's **Audio Focus** policy and automatically pauses or mutes the first one. Starting with Android 15, older `appops TAKE_AUDIO_FOCUS` workarounds also became unreliable due to `AudioService` hardening.
 
 **MultiGridPlay** handles multi-video playback natively inside a single lightweight app:
-- Each slot runs an independent **Jetpack Media3 (ExoPlayer)** instance with `handleAudioFocus = false`, allowing Android's `AudioFlinger` to mix up to 4 audio streams simultaneously without interrupting one another.
+- Each slot runs an independent **Jetpack Media3 (ExoPlayer)** instance with `handleAudioFocus = false`, allowing Android's `AudioFlinger` to mix up to 9 audio streams simultaneously without interrupting one another.
 - Videos are opened strictly via Android's **Storage Access Framework** (`OpenDocument` / `OpenMultipleDocuments`), with zero network permissions and no broad media-library scanning.
 
 ---
 
-## Features (`v0.2.1`)
+## Features (`v0.2.2`)
 
 - **Flexible, Asymmetric, Large Grid & Compare Layouts (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Single fullscreen slot
@@ -58,17 +58,18 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 - **Independent Per-Slot Video, Audio & Playlist Controls (tap any video to toggle):**
   - Play / Pause, timeline seekbar, **frame-by-frame stepping** (`-1f` / `+1f`), and **A–B segment loop**
   - **Configurable double-tap gestures** (`±5s` / `±10s` / `±15s`), **pinch-to-zoom (`1x`–`4x`) & drag pan**, **90° rotation**, and **horizontal/vertical mirror flip**
-  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited), Mute with volume memory, **one-tap Audio Solo (`🎧`)**, **opt-in Smart Audio Ducking** (lead slot smoothly lowers others while speaking), **multi-audio track selector**, and **live `±ms` audio sync delay** (`-2000ms` to `+2000ms`)
+  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited), **Stereo L/R Balance / Panning** (route each slot to Left ear, Right ear, or anywhere between for headphone listening), Mute with volume memory, **one-tap Audio Solo (`🎧`)**, **opt-in Smart Audio Ducking** (lead slot smoothly lowers others while speaking), **multi-audio track selector**, and **live `±ms` audio sync delay** (`-2000ms` to `+2000ms`)
   - **Per-slot playlist queue** with auto-advance, shuffle, prev/next, and item management
   - **Per-slot subtitles (`CC`):** embedded tracks or external `.srt`, `.ass`, `.ssa`, `.vtt`, and `.ttml` files with configurable text size
   - Loop toggle, expanded playback speed (`0.25x`–`4x`), Fit/Fill aspect mode, Solo maximize, replace, and close
 - **Customizable Top Bar, Tools Menu & Master Bar:**
-  - Streamlined top bar with a consolidated **`⋯ Tools` menu** and per-tool pin toggles in **Settings**
+  - Streamlined top bar with a consolidated **`⋯ Tools` menu**, per-tool pin toggles, and **customizable top-bar button ordering** (`▲` / `▼` + reset) in **Settings**
   - Multi-video picker, **Folder Auto-Fill** (`OpenDocumentTree` ordered/shuffled), and **Android Share Sheet integration** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
   - Play All, Pause All, Restart All (`00:00`), **Master Mute & Master Volume (`0%`–`100%`)**, and **Global Speed Sync (`0.25x`–`4x`)**
   - Toggleable **Master Seek Bar** (`±5s` / `±10s` jumps & scrubbing), **Multi-Cam Reference Offset Lock** (`±0.2s` / `±1s` fine-tune), and **Timeline Bookmarks**
-  - **Workspace Presets & Auto-Resume**, **Touch Lock**, **opt-in Headset Disconnect Auto-Pause & Lockscreen Media Buttons**, **optional Background / Screen-Off Audio**, **offline MP4 collage export** (Media3 Transformer), and **In-App Settings** (live accent themes including Nothing Red, Monochrome, Blue, Emerald, and Material You)
-- **Foldables, Keyboards, Decoder Fallback & Localization:** Hinge-aware dual split on foldable devices (`Jetpack WindowManager`), hardware keyboard & D-Pad shortcuts, automatic HW→SW codec fallback, Fastlane metadata ready for F-Droid / IzzyOnDroid, and automatic English / Turkish (`tr`) localization.
+  - **Sleep Timer** (`15` / `30` / `45` / `60 min` or custom) with smooth **10-second audio fade-out** and live countdown badge, plus **In-App Screen Orientation Lock** (`Auto` / `Portrait` / `Landscape`)
+  - **Auto-Restore Last Session & Auto-Resume**, **Offline Backup Export/Import** (settings, toolbar layout, bookmarks, resume positions, and last session via Android SAF), **Touch Lock**, **opt-in Headset Disconnect Auto-Pause & Lockscreen Media Buttons**, **optional Background / Screen-Off Audio**, **offline MP4 collage export** (Media3 Transformer), and **In-App Settings** (live accent themes including Nothing Red, Monochrome, Blue, Emerald, and Material You)
+- **Performance, Foldables, Keyboards & 8 In-App Languages:** R8 code & resource shrinking, non-disruptive `onTrimMemory` low-RAM guard for hidden paused slots, hinge-aware dual split on foldable devices (`Jetpack WindowManager`), hardware keyboard & D-Pad shortcuts, automatic HW→SW codec fallback, Fastlane metadata ready for F-Droid / IzzyOnDroid, and **8 in-app UI languages** (English, Turkish, German, Spanish, French, Russian, Portuguese (Brazil), and Japanese — including Android 13+ per-app language picker support).
 
 ---
 

@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -13,9 +14,12 @@ import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.model.SlotState
 import dev.lexix.multigridplay.player.AudioTrackChoice
 import dev.lexix.multigridplay.player.SlotPlayerHost
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
- * Per-slot Audio Track selector and live ±ms Audio Sync Delay dialog (#15).
+ * Per-slot Audio Track selector, live ±ms Audio Sync Delay (#15),
+ * Stereo L/R headphone balance panning (#49), and Smart Audio Ducking lead (#38).
  */
 @UnstableApi
 object AudioTuneDialog {
@@ -25,11 +29,13 @@ object AudioTuneDialog {
         slotIndex: Int,
         host: SlotPlayerHost,
         delayProvider: () -> Long,
+        stereoPanProvider: () -> Float,
         isDuckLeadProvider: () -> Boolean,
         onToggleDuckLead: () -> Unit,
         onSelectAudioTrack: (AudioTrackChoice) -> Unit,
         onNudgeDelay: (deltaMs: Long) -> Unit,
-        onResetDelay: () -> Unit
+        onResetDelay: () -> Unit,
+        onStereoPanChanged: (pan: Float) -> Unit
     ) {
         val density = context.resources.displayMetrics.density
         fun dp(v: Int): Int = (v * density).toInt()
@@ -39,7 +45,101 @@ object AudioTuneDialog {
             setPadding(dp(18), dp(12), dp(18), dp(8))
         }
 
-        // Section 1: Audio Sync Delay (±ms)
+        // Section 1: Stereo Balance / Panning (L / C / R) (#49)
+        val panHeader = TextView(context).apply {
+            setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+            textSize = 14f
+            setTypeface(null, Typeface.BOLD)
+            setPadding(0, 0, 0, dp(6))
+        }
+        val panSeekBar = SeekBar(context).apply {
+            max = 200
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(6) }
+        }
+        var updatingPanBar = false
+
+        fun formatPanDisplay(pan: Float): String {
+            return when {
+                abs(pan) < SlotState.PAN_EPSILON -> context.getString(R.string.pan_center_label)
+                pan < 0f -> context.getString(R.string.pan_left_label, (abs(pan) * 100f).roundToInt())
+                else -> context.getString(R.string.pan_right_label, (pan * 100f).roundToInt())
+            }
+        }
+
+        val panChipsRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, 0, 0, dp(14))
+        }
+        lateinit var chipL: TextView
+        lateinit var chipC: TextView
+        lateinit var chipR: TextView
+
+        fun refreshPanUi() {
+            val pan = stereoPanProvider().coerceIn(-1f, 1f)
+            panHeader.text = context.getString(R.string.audio_pan_header_format, formatPanDisplay(pan))
+            val targetProgress = ((pan + 1f) * 100f).roundToInt().coerceIn(0, 200)
+            if (panSeekBar.progress != targetProgress) {
+                updatingPanBar = true
+                panSeekBar.progress = targetProgress
+                updatingPanBar = false
+            }
+            chipL.setBackgroundResource(if (pan <= -0.95f) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+            chipC.setBackgroundResource(if (abs(pan) < SlotState.PAN_EPSILON) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+            chipR.setBackgroundResource(if (pan >= 0.95f) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive)
+        }
+
+        fun makePanChip(labelRes: Int, targetPan: Float): TextView {
+            return TextView(context).apply {
+                text = context.getString(labelRes)
+                setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                textSize = 12f
+                setTypeface(null, Typeface.BOLD)
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    .apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    onStereoPanChanged(targetPan)
+                    refreshPanUi()
+                }
+            }
+        }
+
+        chipL = makePanChip(R.string.pan_left_short, -1f)
+        chipC = makePanChip(R.string.pan_center_short, 0f)
+        chipR = makePanChip(R.string.pan_right_short, 1f)
+        panChipsRow.addView(chipL)
+        panChipsRow.addView(chipC)
+        panChipsRow.addView(chipR)
+
+        panSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser && !updatingPanBar) {
+                    val snapped = if (progress in 95..105) 100 else progress
+                    if (snapped != progress) {
+                        updatingPanBar = true
+                        seekBar?.progress = snapped
+                        updatingPanBar = false
+                    }
+                    onStereoPanChanged((snapped - 100) / 100f)
+                    refreshPanUi()
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        root.addView(panHeader)
+        root.addView(panSeekBar)
+        root.addView(panChipsRow)
+        refreshPanUi()
+
+        // Section 2: Audio Sync Delay (±ms)
         val delayHeader = TextView(context).apply {
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             textSize = 14f
@@ -87,7 +187,7 @@ object AudioTuneDialog {
         addNudgeChip(R.string.delay_plus_250) { onNudgeDelay(250L) }
         root.addView(nudgeRow)
 
-        // Section 1B: Opt-in Smart Audio Ducking Lead (#38)
+        // Section 3: Opt-in Smart Audio Ducking Lead (#38)
         val duckBtn = TextView(context).apply {
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
             textSize = 12f
@@ -111,7 +211,7 @@ object AudioTuneDialog {
         }
         root.addView(duckBtn)
 
-        // Section 2: Audio Tracks
+        // Section 4: Audio Tracks
         val tracksHeader = TextView(context).apply {
             text = context.getString(R.string.audio_tracks_header)
             setTextColor(ContextCompat.getColor(context, R.color.text_primary))
