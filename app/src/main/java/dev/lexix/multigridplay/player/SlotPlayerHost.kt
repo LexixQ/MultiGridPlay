@@ -14,6 +14,8 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.ui.PlayerView
 import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.model.SlotState
@@ -39,6 +41,7 @@ class SlotPlayerHost(
     private var boundView: PlayerView? = null
     private var loadedUriString: String? = null
     private var loadedSubtitleUriString: String? = null
+    private val boostProcessor = VolumeBoostAudioProcessor()
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -80,7 +83,7 @@ class SlotPlayerHost(
         playerView.player = exoPlayer
     }
 
-    fun applyState(state: SlotState) {
+    fun applyState(state: SlotState, outputVolume: Float = state.effectiveVolume) {
         val uriStr = state.uriString
         if (uriStr.isNullOrBlank()) {
             release()
@@ -114,7 +117,9 @@ class SlotPlayerHost(
             player.prepare()
         }
 
-        player.volume = state.effectiveVolume
+        val clampedOutput = outputVolume.coerceIn(0f, SlotState.MAX_VOLUME)
+        player.volume = clampedOutput.coerceIn(0f, 1f)
+        boostProcessor.setBoostGain(VolumeBoostAudioProcessor.boostGainForVolume(clampedOutput))
         player.repeatMode = if (state.isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
 
         if (player.playbackParameters.speed != state.speed) {
@@ -236,9 +241,20 @@ class SlotPlayerHost(
     private fun ensurePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
 
-        // Enable software decoder fallback when concurrent high-res streams exceed hardware MediaCodec limits.
-        val renderersFactory = DefaultRenderersFactory(context)
-            .setEnableDecoderFallback(true)
+        // Enable software decoder fallback and attach per-slot VolumeBoostAudioProcessor for 100%–200% boost.
+        val renderersFactory = object : DefaultRenderersFactory(context) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(boostProcessor))
+                    .build()
+            }
+        }.setEnableDecoderFallback(true)
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)

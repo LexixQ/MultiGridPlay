@@ -39,4 +39,32 @@
     <string name="subtitles_track_fallback">Track %1$d</string>
     <string name="subtitles_load_external">+ Load subtitle file (.srt / .ass / .vtt)</string>
     <string name="divider_drag_desc">Drag to resize split</string>
+    <string name="audio_solo_desc">Audio Solo (listen to this slot only)</string>
+    <string name="audio_solo_badge_format">Audio #%1$d</string>
+    <string name="volume_percent_format" translatable="false">%1$d%%</string>
+    <string name="master_seek_desc">Toggle master seek &amp; jump bar</string>
+    <string name="sync_lock_desc">Multi-Cam reference offset lock</string>
+    <string name="jump_back_10" translatable="false">-10s</string>
+    <string name="jump_back_5" translatable="false">-5s</string>
+    <string name="jump_fwd_5" translatable="false">+5s</string>
+    <string name="jump_fwd_10" translatable="false">+10s</string>
+    <string name="sync_lock_off">Lock</string>
+    <string name="sync_lock_on">Synced</string>
+    <string name="sync_offsets_btn">Offsets</string>
+    <string name="sync_need_two_videos">Load at least 2 visible videos to lock sync offsets</string>
+    <string name="sync_locked_toast">Multi-Cam sync locked to current positions</string>
+    <string name="sync_unlocked_toast">Multi-Cam sync unlocked</string>
+    <string name="sync_dialog_title">Multi-Cam Sync Offsets</string>
+    <string name="sync_dialog_subtitle">Fine-tune each camera\'s offset relative to the reference slot. Changes apply live.</string>
+    <string name="sync_reference_format">Slot %1$d • Reference (0.0s)</string>
+    <string name="sync_slot_offset_format">Slot %1$d • %2$s</string>
+    <string name="sync_tag_ref">Ref</string>
+    <string name="sync_recapture">Capture Now</string>
+    <string name="sync_unlock">Unlock</string>
+    <string name="sync_done">Done</string>
+    <string name="nudge_minus_1s" translatable="false">-1s</string>
+    <string name="nudge_minus_200ms" translatable="false">-0.2s</string>
+    <string name="nudge_plus_200ms" translatable="false">+0.2s</string>
+    <string name="nudge_plus_1s" translatable="false">+1s</string>
+    <string name="sync_reset_zero" translatable="false">0s</string>
 </resources>

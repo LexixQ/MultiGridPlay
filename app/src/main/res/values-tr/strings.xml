@@ -34,4 +34,22 @@
     <string name="subtitles_track_fallback">İz %1$d</string>
     <string name="subtitles_load_external">+ Harici altyazı yükle (.srt / .ass / .vtt)</string>
     <string name="divider_drag_desc">Bölmeyi boyutlandırmak için sürükle</string>
+    <string name="audio_solo_desc">Ses Odaklama (yalnızca bu bölmeyi dinle)</string>
+    <string name="audio_solo_badge_format">Ses #%1$d</string>
+    <string name="master_seek_desc">Toplu zaman çubuğu ve sarma kontrolleri</string>
+    <string name="sync_lock_desc">Çoklu kamera ofset kilidi</string>
+    <string name="sync_lock_off">Kilitle</string>
+    <string name="sync_lock_on">Kilitli</string>
+    <string name="sync_offsets_btn">Ofset</string>
+    <string name="sync_need_two_videos">Ofset kilidi için görünür en az 2 video yükleyin</string>
+    <string name="sync_locked_toast">Çoklu kamera ofseti mevcut anlara kilitlendi</string>
+    <string name="sync_unlocked_toast">Çoklu kamera kilidi açıldı</string>
+    <string name="sync_dialog_title">Çoklu Kamera Ofset Ayarı</string>
+    <string name="sync_dialog_subtitle">Her kameranın referans bölmeye göre zaman farkını ince ayarlayın. Değişiklikler anında uygulanır.</string>
+    <string name="sync_reference_format">Bölme %1$d • Referans (0.0s)</string>
+    <string name="sync_slot_offset_format">Bölme %1$d • %2$s</string>
+    <string name="sync_tag_ref">Ref</string>
+    <string name="sync_recapture">Anı Yakala</string>
+    <string name="sync_unlock">Kilidi Aç</string>
+    <string name="sync_done">Tamam</string>
 </resources>

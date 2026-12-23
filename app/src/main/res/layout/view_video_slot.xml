@@ -105,9 +105,19 @@
                 tools:text="video_01.mp4" />
 
             <ImageButton
+                android:id="@+id/btnAudioSolo"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/audio_solo_desc"
+                android:padding="4dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_headphones" />
+
+            <ImageButton
                 android:id="@+id/btnSwap"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/swap_desc"
                 android:padding="4dp"
@@ -116,8 +126,8 @@
 
             <ImageButton
                 android:id="@+id/btnSolo"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/solo_desc"
                 android:padding="4dp"
@@ -126,8 +136,8 @@
 
             <ImageButton
                 android:id="@+id/btnReplace"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/replace_desc"
                 android:padding="4dp"
@@ -136,8 +146,8 @@
 
             <ImageButton
                 android:id="@+id/btnClear"
-                android:layout_width="28dp"
-                android:layout_height="28dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:contentDescription="@string/clear_desc"
                 android:padding="4dp"
@@ -216,10 +226,23 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:max="100"
+                    android:max="200"
                     android:progress="100"
                     android:progressTint="@color/text_primary"
                     android:thumbTint="@color/text_primary" />
+
+                <TextView
+                    android:id="@+id/txtVolumePercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="2dp"
+                    android:fontFamily="monospace"
+                    android:gravity="end"
+                    android:minWidth="30dp"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    tools:text="100%" />
 
                 <ImageButton
                     android:id="@+id/btnSubtitles"

@@ -9,6 +9,14 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
+## `v0.1.2` — Audio Solo, Volume Boost, Master Seek & Multi-Cam Sync (Shipped)
+- [x] One-tap **Audio Solo** per slot (silence other slots without losing their saved volume/mute state, plus 1-tap release pill in the top bar)
+- [x] Per-slot software **Volume Boost (`100%`–`200%`)** via custom Media3 `BaseAudioProcessor` (`+12 dB` soft-knee limiter, bit-exact pass-through at `<= 100%`)
+- [x] Toggleable **Master Seek Bar** with synchronized timeline scrubbing and `±5s` / `±10s` jumps across all visible slots
+- [x] **Multi-Cam Reference Offset Lock** capturing live time deltas between cameras with `±0.2s` / `±1s` fine-tuning, lockstep play/pause/seek/restart, and drift guard
+
+---
+
 ## `v0.1.1` — Layouts, Resizing, Swap & Subtitles (Shipped)
 - [x] Asymmetric focus layouts (`1 large + 2 small` and `1 large + 3 small`, auto-adapting on portrait/landscape rotation)
 - [x] Draggable split dividers for custom proportions (e.g. `70/30`) with double-tap reset
@@ -39,14 +47,10 @@ Priorities for upcoming releases are selected from this backlog and scheduled vi
 - [ ] 6-slot / 9-slot (3×3) grid for tablets and high-end devices
 
 ### Audio Controls
-- [ ] One-tap **Audio Solo** (listen to one slot while muting all others, toggle back to restore levels)
 - [ ] Master Mute and Master Volume control
-- [ ] Software Volume Boost (`100%`–`200%`) for quiet recordings
 - [ ] Audio track selector (multi-audio containers) and audio delay offset (`±ms`)
 
 ### Playback, Gestures & Synchronization
-- [ ] Global synchronized seekbar and `±5s` / `±10s` jump for all visible slots
-- [ ] Multi-cam reference offset lock (sync recordings started at different times)
 - [ ] Frame-by-frame stepping (`-1` / `+1` frame)
 - [ ] A–B segment loop repeat
 - [ ] Global playback speed sync

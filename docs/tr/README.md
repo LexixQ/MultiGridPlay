@@ -44,7 +44,7 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 
 ---
 
-## Özellikler (`v0.1.1`)
+## Özellikler (`v0.1.2`)
 
 - **Esnek ve Asimetrik Bölme Düzenleri (`1` / `2` / `3` / `4`):**
   - `1` — Tek tam ekran bölme
@@ -57,13 +57,14 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 - **Kesintisiz Düzen ve Ekran Döndürme:** Dört bölme aynı `ConstraintLayout` (`TextureView` tabanlı `PlayerView`) içinde kalıcı durur; düzen değiştirirken veya telefonu çevirirken videolar yeniden yüklenip kesilmez.
 - **Bölme Başına Bağımsız Kontroller (videoya dokunarak aç/kapat):**
   - Oynat / Duraklat ve zaman çubuğu
-  - Bağımsız ses sürgüsü (`%0`–`%100`) ve eski ses seviyesini hatırlayan Sessiz (Mute) tuşu
+  - Bağımsız ses sürgüsü (`%0`–`%200`, bölme başına `+12 dB`'ye kadar yumuşak sınırlamalı yazılımsal **Ses Yükseltici**) ve eski ses seviyesini hatırlayan Sessiz (Mute) tuşu
+  - **Tek tık Ses Odaklama (Audio Solo `🎧`):** yalnızca seçili bölmenin sesini dinleyip diğerlerini susturma, tekrar dokununca tüm bölmelerin eski ses seviyelerine dönme
   - **Bölme başına altyazı (`CC`):** gömülü altyazı izlerini seçme veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyalarını kaldığı saniyeyi kaybetmeden yükleme
   - Döngü (Loop) tuşu (kesintisiz oynatma için varsayılan açık)
   - Oynatma hızı (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
   - En-boy modu (`Sığdır` / `Doldur`)
   - Bölme yer değiştirme (`⇄`), tek ekrana büyütme (Solo), değiştirme veya kapatma
-- **Üst Kontrol Çubuğu:** Çoklu video seçici (2, 3 veya 4 video seçildiğinde düzeni otomatik genişletir), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), Tam Ekran (Immersive) modu ve uygulama içi gizlilik özeti.
+- **Üst Kontrol Çubuğu ve Toplu Zaman Çubuğu (Master Seek):** Çoklu video seçici (2, 3 veya 4 video seçildiğinde düzeni otomatik genişletir), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), açılır/kapanır **Toplu Zaman Çubuğu** ile senkron `±5 sn` / `±10 sn` zıplama, **Çoklu Kamera Ofset Kilidi** (farklı anlarda başlayan çekimleri canlı ofsetle kilitleme, `±0.2 sn` / `±1 sn` ince ayar ve birlikte sarma/oynatma), Tam Ekran (Immersive) modu ve uygulama içi gizlilik özeti.
 - **Kod Çözücü Yedeği:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` sayesinde eşzamanlı yüksek çözünürlüklü videolarda donanım kod çözücü limiti dolsa bile otomatik yazılım kod çözücüye geçer.
 - **Otomatik Dil Desteği:** Telefon diline göre İngilizce (varsayılan) ve Türkçe (`tr`).
 

@@ -7,6 +7,15 @@ All notable changes to **MultiGridPlay** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] - 2026-12-23
+
+### Added
+- **One-tap Audio Solo:** Tap the headphones icon in any slot's header to listen exclusively to that slot while preserving every other slot's saved volume and mute state; tap again or tap the top-bar badge to restore all levels. Automatically follows slot swaps and clears when the solo slot is hidden or closed.
+- **Per-slot Software Volume Boost (`100%`–`200%`):** Custom Media3 `VolumeBoostAudioProcessor` (`BaseAudioProcessor`) attached to each slot's `DefaultAudioSink` with up to `+12 dB` gain and C1-continuous soft-knee limiting to boost quiet recordings without harsh digital clipping or `AudioEffect` HAL quirks. Includes amber visual feedback and a `100%` detent on the volume slider.
+- **Master Seek & Synchronized Jump Bar:** Toggleable bottom timeline bar scrubbing all visible loaded videos together with quick `-10s`, `-5s`, `+5s`, and `+10s` jumps.
+- **Multi-Cam Reference Offset Lock:** Capture live playback time offsets between 2–4 videos relative to a reference slot, fine-tune non-reference cameras in `±0.2s` / `±1.0s` steps (`SyncOffsetDialog`), and play/pause, scrub, jump, or restart to the earliest synchronized start in lockstep with cooldown-guarded drift recovery.
+- Unit test suite expanded to 20 tests (`MultiPlayerStateTest` + `SyncAndAudioFeaturesTest`).
+
 ## [0.1.1] - 2026-12-22
 
 ### Added

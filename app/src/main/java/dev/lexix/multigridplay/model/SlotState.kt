@@ -25,9 +25,17 @@ data class SlotState(
         get() = !externalSubtitleUri.isNullOrBlank()
 
     val effectiveVolume: Float
-        get() = if (isMuted) 0f else volume.coerceIn(0f, 1f)
+        get() = if (isMuted) 0f else volume.coerceIn(0f, MAX_VOLUME)
+
+    val isBoosted: Boolean
+        get() = !isMuted && effectiveVolume > 1.001f
+
+    val volumePercent: Int
+        get() = (effectiveVolume * 100f).toInt().coerceIn(0, MAX_VOLUME_PERCENT)
 
     companion object {
+        const val MAX_VOLUME: Float = 2.0f
+        const val MAX_VOLUME_PERCENT: Int = 200
         val SPEED_STEPS: List<Float> = listOf(0.5f, 1.0f, 1.25f, 1.5f, 2.0f)
 
         fun formatSpeed(speed: Float): String {

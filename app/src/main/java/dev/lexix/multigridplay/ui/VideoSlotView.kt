@@ -33,6 +33,7 @@ class VideoSlotView @JvmOverloads constructor(
         fun onSeekTo(slotIndex: Int, positionMs: Long)
         fun onVolumeChanged(slotIndex: Int, volume: Float)
         fun onToggleMute(slotIndex: Int)
+        fun onToggleAudioSolo(slotIndex: Int)
         fun onOpenSubtitles(slotIndex: Int)
         fun onToggleLoop(slotIndex: Int)
         fun onCycleSpeed(slotIndex: Int)
@@ -68,7 +69,13 @@ class VideoSlotView @JvmOverloads constructor(
         binding.txtSlotLabel.text = context.getString(R.string.slot_label_format, index + 1)
     }
 
-    fun render(state: SlotState, isSoloMode: Boolean, swapSourceSlotIndex: Int?) {
+    fun render(
+        state: SlotState,
+        isSoloMode: Boolean,
+        swapSourceSlotIndex: Int?,
+        audioSoloSlotIndex: Int? = null,
+        syncOffsetBadge: String? = null
+    ) {
         isInSwapMode = swapSourceSlotIndex != null
         val borderRes = when {
             swapSourceSlotIndex == slotIndex -> R.drawable.bg_slot_swap_source
@@ -92,7 +99,21 @@ class VideoSlotView @JvmOverloads constructor(
 
         if (!hasMedia) return
 
-        binding.txtTitle.text = state.displayName
+        binding.txtTitle.text = if (syncOffsetBadge != null) {
+            "[$syncOffsetBadge] ${state.displayName}"
+        } else {
+            state.displayName
+        }
+
+        val isThisAudioSolo = audioSoloSlotIndex == slotIndex
+        val silencedByOtherAudioSolo = audioSoloSlotIndex != null && !isThisAudioSolo
+
+        binding.btnAudioSolo.visibility = if (isSoloMode) View.GONE else View.VISIBLE
+        tintIcon(
+            binding.btnAudioSolo,
+            if (isThisAudioSolo) R.color.accent_red else R.color.text_primary
+        )
+
         binding.btnSwap.visibility = if (isSoloMode) View.GONE else View.VISIBLE
         binding.playerView.resizeMode = if (state.isZoomFill) {
             AspectRatioFrameLayout.RESIZE_MODE_ZOOM
@@ -104,21 +125,41 @@ class VideoSlotView @JvmOverloads constructor(
             if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
         )
 
-        val muted = state.isMuted || state.volume == 0f
+        val selfMuted = state.isMuted || state.volume == 0f
+        val effectivelyMuted = selfMuted || silencedByOtherAudioSolo
         binding.btnMute.setImageResource(
-            if (muted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
+            if (effectivelyMuted) R.drawable.ic_volume_off else R.drawable.ic_volume_on
         )
-        tintIcon(
-            binding.btnMute,
-            if (muted) R.color.accent_red else R.color.text_primary
-        )
+        val muteIconColor = when {
+            selfMuted -> R.color.accent_red
+            silencedByOtherAudioSolo -> R.color.text_secondary
+            state.isBoosted -> R.color.accent_boost
+            else -> R.color.text_primary
+        }
+        tintIcon(binding.btnMute, muteIconColor)
 
-        val volumePercent = (state.effectiveVolume * 100f).toInt().coerceIn(0, 100)
-        if (binding.seekVolume.progress != volumePercent) {
+        val displayedPercent = if (silencedByOtherAudioSolo) 0 else state.volumePercent
+        if (binding.seekVolume.progress != displayedPercent) {
             isUpdatingVolumeProgrammatically = true
-            binding.seekVolume.progress = volumePercent
+            binding.seekVolume.progress = displayedPercent
             isUpdatingVolumeProgrammatically = false
         }
+
+        val isBoostDisplayed = !silencedByOtherAudioSolo && state.isBoosted
+        val volumeBarColor = ContextCompat.getColor(
+            context,
+            if (isBoostDisplayed) R.color.accent_boost else R.color.text_primary
+        )
+        binding.seekVolume.progressTintList = ColorStateList.valueOf(volumeBarColor)
+        binding.seekVolume.thumbTintList = ColorStateList.valueOf(volumeBarColor)
+
+        binding.txtVolumePercent.text = context.getString(R.string.volume_percent_format, displayedPercent)
+        binding.txtVolumePercent.setTextColor(
+            ContextCompat.getColor(
+                context,
+                if (isBoostDisplayed) R.color.accent_boost else R.color.text_secondary
+            )
+        )
 
         val subtitleColor = when {
             state.subtitlesEnabled -> R.color.accent_red
@@ -230,6 +271,9 @@ class VideoSlotView @JvmOverloads constructor(
         binding.btnMute.setOnClickListener {
             callbacks?.onToggleMute(slotIndex)
         }
+        binding.btnAudioSolo.setOnClickListener {
+            callbacks?.onToggleAudioSolo(slotIndex)
+        }
         binding.btnSubtitles.setOnClickListener {
             callbacks?.onOpenSubtitles(slotIndex)
         }
@@ -284,7 +328,14 @@ class VideoSlotView @JvmOverloads constructor(
         binding.seekVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && !isUpdatingVolumeProgrammatically) {
-                    callbacks?.onVolumeChanged(slotIndex, progress / 100f)
+                    // Gentle magnetic detent around 100% makes landing on unity gain effortless.
+                    val snapped = if (progress in 97..103) 100 else progress
+                    if (snapped != progress) {
+                        isUpdatingVolumeProgrammatically = true
+                        seekBar?.progress = snapped
+                        isUpdatingVolumeProgrammatically = false
+                    }
+                    callbacks?.onVolumeChanged(slotIndex, snapped / 100f)
                 }
             }
 

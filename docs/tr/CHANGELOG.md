@@ -7,6 +7,15 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
 
+## [0.1.2] - 2026-12-23
+
+### Eklenenler
+- **Tek tık Ses Odaklama (Audio Solo):** Herhangi bir bölmenin üstündeki kulaklık simgesine dokunarak diğer bölmelerin kayıtlı ses ve sessiz durumunu kaybetmeden yalnızca o bölmeyi dinleme; tekrar basarak veya üst çubuktaki rozetten tek tıkla eski seviyelere dönme. Bölme takaslarını takip eder, bölme gizlendiğinde veya kapatıldığında otomatik temizlenir.
+- **Bölme başına Yazılımsal Ses Yükseltici (`%100`–`%200`):** Her bölmenin `DefaultAudioSink` hattına bağlanan özel Media3 `VolumeBoostAudioProcessor` (`BaseAudioProcessor`) ile `+12 dB`'ye kadar kazanç ve sert kırpılmayı önleyen yumuşak sınırlayıcı. `%100` üzerinde amber renkli görsel uyarı ve `%100` noktasında hafif hizalama içerir.
+- **Toplu Zaman Çubuğu ve Senkron Zıplama (Master Seek):** Görünür tüm yüklü videoları tek çubuktan sarma ve `-10s`, `-5s`, `+5s`, `+10s` tuşlarıyla senkron zıplama sağlayan açılır/kapanır alt kontrol çubuğu.
+- **Çoklu Kamera Referans Ofset Kilidi (Multi-Cam Sync):** 2–4 videonun canlı zaman farklarını referans bölmeye göre kilitleme, `±0.2s` / `±1.0s` ince ayar penceresiyle (`SyncOffsetDialog`) anlık hizalama, kilitli oynat/duraklat/sar/senkron başa sarma ve kayma koruması.
+- Birim test paketi 20 teste çıkarıldı (`MultiPlayerStateTest` + `SyncAndAudioFeaturesTest`).
+
 ## [0.1.1] - 2026-12-22
 
 ### Eklenenler

@@ -1,6 +1,5 @@
 package dev.lexix.multigridplay.ui
 
-import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -8,14 +7,14 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.provider.OpenableColumns
-import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.SeekBar
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -25,17 +24,11 @@ import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.databinding.ActivityMainBinding
 import dev.lexix.multigridplay.model.LayoutMode
 import dev.lexix.multigridplay.model.MultiPlayerState
+import dev.lexix.multigridplay.model.SyncLockState
 import dev.lexix.multigridplay.player.SlotPlayerHost
 
 @UnstableApi
 class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
-
-    private enum class DividerAxis {
-        H_PRIMARY,
-        H_SECONDARY,
-        V_PRIMARY,
-        V_SECONDARY
-    }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var slotViews: List<VideoSlotView>
@@ -46,6 +39,9 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
     private var pendingSubtitlePickSlot: Int = 0
     private var isLaunchingPicker: Boolean = false
     private var resumeSlotsAfterPicker: Set<Int> = emptySet()
+    private var isUserSeekingMaster: Boolean = false
+    private var currentMasterDurationMs: Long = 0L
+    private var lastDriftCorrectionMs: Long = 0L
 
     private val uiHandler = Handler(Looper.getMainLooper())
     private val timelineTicker = object : Runnable {
@@ -119,13 +115,14 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         }
 
         setupTopBarListeners()
+        setupMasterBarListeners()
         setupDividerDragListeners()
         setupBackNavigation()
 
         val initialMode = if (isLandscape()) LayoutMode.DUAL_HORIZONTAL else LayoutMode.DUAL_VERTICAL
         state = state.withLayoutMode(initialMode)
-        applyGridConstraints()
-        applyGuidelineRatios()
+        GridConstraintApplier.applyGridConstraints(binding, state)
+        GridConstraintApplier.applyGuidelineRatios(binding, state)
         updateState(state)
     }
 
@@ -182,10 +179,33 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     override fun onTogglePlayPause(slotIndex: Int) {
         val slot = state.slots.getOrNull(slotIndex) ?: return
-        updateState(state.setPlaying(slotIndex, !slot.isPlaying))
+        val nextPlaying = !slot.isPlaying
+        if (state.syncLock.isSlotLocked(slotIndex)) {
+            if (nextPlaying) {
+                alignLockedSlotsToAnchor()
+            }
+            var next = state
+            state.syncLock.offsetsMs.keys.forEach { lockedIdx ->
+                next = next.setPlaying(lockedIdx, nextPlaying)
+            }
+            updateState(next)
+            return
+        }
+        updateState(state.setPlaying(slotIndex, nextPlaying))
     }
 
     override fun onSeekTo(slotIndex: Int, positionMs: Long) {
+        if (state.syncLock.isSlotLocked(slotIndex)) {
+            val targets = state.syncLock.computeTargetsFromSlotSeek(
+                sourceSlot = slotIndex,
+                sourcePosMs = positionMs,
+                durationsMs = collectDurations()
+            )
+            seekSlots(targets)
+            lastDriftCorrectionMs = SystemClock.uptimeMillis()
+            updateVisibleTimelines()
+            return
+        }
         playerHosts.getOrNull(slotIndex)?.seekTo(positionMs)
         updateVisibleTimelines()
     }
@@ -198,51 +218,27 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         updateState(state.toggleMute(slotIndex))
     }
 
+    override fun onToggleAudioSolo(slotIndex: Int) {
+        updateState(state.toggleAudioSolo(slotIndex))
+    }
+
     override fun onOpenSubtitles(slotIndex: Int) {
         val slot = state.slots.getOrNull(slotIndex) ?: return
         if (!slot.hasMedia) return
-
-        val host = playerHosts[slotIndex]
-        val tracks = host.getAvailableSubtitleTracks()
-
-        val labels = mutableListOf<String>()
-        val actions = mutableListOf<() -> Unit>()
-
-        val offLabel = if (!slot.subtitlesEnabled) "✓ ${getString(R.string.subtitles_off)}" else getString(R.string.subtitles_off)
-        labels.add(offLabel)
-        actions.add {
-            host.disableSubtitles()
-            updateState(state.setSubtitlesEnabled(slotIndex, false))
-        }
-
-        tracks.forEach { track ->
-            val prefix = if (slot.subtitlesEnabled && track.isSelected) "✓ " else ""
-            val isExternalMatch = slot.hasExternalSubtitle && track.label == slot.externalSubtitleName
-            val text = if (isExternalMatch) {
-                "$prefix${getString(R.string.subtitles_external_format, track.label)}"
-            } else {
-                "$prefix${getString(R.string.subtitles_embedded_format, track.label)}"
+        SubtitlePickerDialog.show(
+            context = this,
+            slotIndex = slotIndex,
+            slot = slot,
+            host = playerHosts[slotIndex],
+            onSubtitlesEnabledChanged = { enabled ->
+                updateState(state.setSubtitlesEnabled(slotIndex, enabled))
+            },
+            onPickExternalSubtitle = {
+                pendingSubtitlePickSlot = slotIndex
+                isLaunchingPicker = true
+                openSubtitleDocumentLauncher.launch(arrayOf("*/*"))
             }
-            labels.add(text)
-            actions.add {
-                host.selectSubtitleTrack(track)
-                updateState(state.setSubtitlesEnabled(slotIndex, true))
-            }
-        }
-
-        labels.add(getString(R.string.subtitles_load_external))
-        actions.add {
-            pendingSubtitlePickSlot = slotIndex
-            isLaunchingPicker = true
-            openSubtitleDocumentLauncher.launch(arrayOf("*/*"))
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.subtitles_dialog_title, slotIndex + 1))
-            .setItems(labels.toTypedArray()) { _, which ->
-                actions.getOrNull(which)?.invoke()
-            }
-            .show()
+        )
     }
 
     override fun onToggleLoop(slotIndex: Int) {
@@ -334,24 +330,50 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         binding.btnExitSolo.setOnClickListener {
             updateState(state.exitSolo())
         }
+        binding.btnAudioSoloBadge.setOnClickListener {
+            updateState(state.clearAudioSolo())
+        }
         binding.btnPickMulti.setOnClickListener {
             isLaunchingPicker = true
             openMultipleDocumentsLauncher.launch(arrayOf("video/*"))
         }
         binding.btnPlayAll.setOnClickListener {
+            if (state.syncLock.isLocked) {
+                alignLockedSlotsToAnchor()
+            }
             updateState(state.setAllVisiblePlaying(true))
         }
         binding.btnPauseAll.setOnClickListener {
             updateState(state.setAllVisiblePlaying(false))
         }
         binding.btnSyncAll.setOnClickListener {
-            state.visibleSlotIndices().forEach { idx ->
-                if (state.slots[idx].hasMedia) {
-                    playerHosts[idx].seekToStart()
+            if (state.syncLock.isLocked) {
+                val anchorStart = state.syncLock.computeSyncedStartAnchorMs()
+                val targets = state.syncLock.computeSyncedTargets(anchorStart, collectDurations())
+                state.visibleLoadedSlotIndices().forEach { idx ->
+                    val target = targets[idx] ?: 0L
+                    playerHosts[idx].seekTo(target)
+                }
+                lastDriftCorrectionMs = SystemClock.uptimeMillis()
+            } else {
+                state.visibleSlotIndices().forEach { idx ->
+                    if (state.slots[idx].hasMedia) {
+                        playerHosts[idx].seekToStart()
+                    }
                 }
             }
             updateState(state.setAllVisiblePlaying(true))
             updateVisibleTimelines()
+        }
+        binding.btnMasterSeek.setOnClickListener {
+            updateState(state.toggleMasterSeekVisible())
+        }
+        binding.btnSyncLock.setOnClickListener {
+            if (state.syncLock.isLocked) {
+                showSyncOffsetDialog()
+            } else {
+                lockSyncOffsetsFromCurrentPositions(openMasterBar = true)
+            }
         }
         binding.btnImmersive.setOnClickListener {
             updateState(state.withImmersive(true))
@@ -371,104 +393,210 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         }
     }
 
+    private fun setupMasterBarListeners() {
+        binding.btnJumpBack10.setOnClickListener { performMasterJump(-10_000L) }
+        binding.btnJumpBack5.setOnClickListener { performMasterJump(-5_000L) }
+        binding.btnJumpFwd5.setOnClickListener { performMasterJump(5_000L) }
+        binding.btnJumpFwd10.setOnClickListener { performMasterJump(10_000L) }
+
+        binding.btnMasterSyncLock.setOnClickListener {
+            if (state.syncLock.isLocked) {
+                unlockSyncWithFeedback()
+            } else {
+                lockSyncOffsetsFromCurrentPositions(openMasterBar = true)
+            }
+        }
+        binding.btnSyncOffsets.setOnClickListener {
+            if (state.syncLock.isLocked) {
+                showSyncOffsetDialog()
+            }
+        }
+
+        binding.seekMaster.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser && currentMasterDurationMs > 0L) {
+                    val previewMs = (currentMasterDurationMs * progress) / 1000L
+                    binding.txtMasterTime.text = getString(
+                        R.string.timeline_format,
+                        MultiPlayerState.formatTimeMs(previewMs),
+                        MultiPlayerState.formatTimeMs(currentMasterDurationMs)
+                    )
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+                isUserSeekingMaster = true
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+                isUserSeekingMaster = false
+                val progress = seekBar?.progress ?: 0
+                if (currentMasterDurationMs > 0L) {
+                    val targetMs = (currentMasterDurationMs * progress) / 1000L
+                    performMasterScrub(targetMs)
+                }
+            }
+        })
+    }
+
+    private fun performMasterJump(deltaMs: Long) {
+        val visibleLoaded = state.visibleLoadedSlotIndices()
+        if (visibleLoaded.isEmpty()) return
+        val targets = SyncLockState.computeMasterJumpTargets(
+            syncLock = state.syncLock,
+            visibleLoadedSlots = visibleLoaded,
+            currentPositionsMs = collectPositions(),
+            durationsMs = collectDurations(),
+            deltaMs = deltaMs
+        )
+        seekSlots(targets)
+        lastDriftCorrectionMs = SystemClock.uptimeMillis()
+        updateVisibleTimelines()
+    }
+
+    private fun performMasterScrub(targetMs: Long) {
+        val visibleLoaded = state.visibleLoadedSlotIndices()
+        if (visibleLoaded.isEmpty()) return
+        val targets = SyncLockState.computeMasterScrubTargets(
+            syncLock = state.syncLock,
+            visibleLoadedSlots = visibleLoaded,
+            masterTargetMs = targetMs,
+            durationsMs = collectDurations()
+        )
+        seekSlots(targets)
+        lastDriftCorrectionMs = SystemClock.uptimeMillis()
+        updateVisibleTimelines()
+    }
+
+    private fun lockSyncOffsetsFromCurrentPositions(openMasterBar: Boolean) {
+        val visibleLoaded = state.visibleLoadedSlotIndices()
+        if (visibleLoaded.size < 2) {
+            Toast.makeText(this, R.string.sync_need_two_videos, Toast.LENGTH_SHORT).show()
+            return
+        }
+        val locked = SyncLockState.captureFromPositions(visibleLoaded, collectPositions())
+        if (!locked.isLocked) return
+        lastDriftCorrectionMs = SystemClock.uptimeMillis()
+        var next = state.withSyncLock(locked)
+        if (openMasterBar) {
+            next = next.withMasterSeekVisible(true)
+        }
+        updateState(next)
+        Toast.makeText(this, R.string.sync_locked_toast, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun unlockSyncWithFeedback() {
+        updateState(state.unlockSync())
+        Toast.makeText(this, R.string.sync_unlocked_toast, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showSyncOffsetDialog() {
+        if (!state.syncLock.isLocked) return
+        SyncOffsetDialog.show(
+            context = this,
+            stateProvider = { state },
+            onNudgeOffset = { slotIdx, deltaMs ->
+                val updatedLock = state.syncLock.withAdjustedOffset(slotIdx, deltaMs)
+                updateState(state.withSyncLock(updatedLock))
+                alignSingleLockedSlotToAnchor(slotIdx)
+            },
+            onResetOffset = { slotIdx ->
+                val updatedLock = state.syncLock.withResetOffset(slotIdx)
+                updateState(state.withSyncLock(updatedLock))
+                alignSingleLockedSlotToAnchor(slotIdx)
+            },
+            onRecapture = {
+                lockSyncOffsetsFromCurrentPositions(openMasterBar = false)
+            },
+            onUnlock = {
+                unlockSyncWithFeedback()
+            }
+        )
+    }
+
+    private fun alignSingleLockedSlotToAnchor(slotIdx: Int) {
+        val lock = state.syncLock
+        if (!lock.isSlotLocked(slotIdx)) return
+        val anchorPos = playerHosts[lock.anchorSlotIndex].currentPositionMs()
+        val targets = lock.computeSyncedTargets(anchorPos, collectDurations())
+        targets[slotIdx]?.let { playerHosts[slotIdx].seekTo(it) }
+        lastDriftCorrectionMs = SystemClock.uptimeMillis()
+        updateVisibleTimelines()
+    }
+
+    private fun alignLockedSlotsToAnchor() {
+        val lock = state.syncLock
+        if (!lock.isLocked) return
+        val anchorPos = playerHosts[lock.anchorSlotIndex].currentPositionMs()
+        val targets = lock.computeSyncedTargets(anchorPos, collectDurations())
+        for ((slotIdx, target) in targets) {
+            if (slotIdx == lock.anchorSlotIndex) continue
+            val current = playerHosts[slotIdx].currentPositionMs()
+            if (kotlin.math.abs(current - target) > ALIGN_BEFORE_PLAY_THRESHOLD_MS) {
+                playerHosts[slotIdx].seekTo(target)
+            }
+        }
+        lastDriftCorrectionMs = SystemClock.uptimeMillis()
+    }
+
+    private fun maybeCorrectSyncDrift() {
+        val lock = state.syncLock
+        if (!lock.isLocked || isUserSeekingMaster) return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastDriftCorrectionMs < DRIFT_CORRECTION_COOLDOWN_MS) return
+
+        val playingLockedCount = lock.offsetsMs.keys.count { idx ->
+            state.slots[idx].hasMedia && state.slots[idx].isPlaying
+        }
+        if (playingLockedCount < 2) return
+
+        val corrections = lock.computeDriftedSlots(
+            currentPositionsMs = collectPositions(),
+            durationsMs = collectDurations(),
+            toleranceMs = SyncLockState.DEFAULT_DRIFT_TOLERANCE_MS
+        )
+        if (corrections.isNotEmpty()) {
+            seekSlots(corrections)
+            lastDriftCorrectionMs = now
+        }
+    }
+
+    private fun collectPositions(): Map<Int, Long> {
+        return (0 until MultiPlayerState.MAX_SLOTS).associateWith { playerHosts[it].currentPositionMs() }
+    }
+
+    private fun collectDurations(): Map<Int, Long> {
+        return (0 until MultiPlayerState.MAX_SLOTS).associateWith { playerHosts[it].durationMs() }
+    }
+
+    private fun seekSlots(targets: Map<Int, Long>) {
+        for ((slotIdx, targetMs) in targets) {
+            playerHosts.getOrNull(slotIdx)?.seekTo(targetMs)
+        }
+    }
+
+    private fun syncBadgeForSlot(slotIndex: Int): String? {
+        val lock = state.syncLock
+        if (!lock.isSlotLocked(slotIndex)) return null
+        return if (slotIndex == lock.anchorSlotIndex) {
+            getString(R.string.sync_tag_ref)
+        } else {
+            SyncLockState.formatOffsetMs(lock.offsetForSlot(slotIndex))
+        }
+    }
+
     private fun setupDividerDragListeners() {
-        attachDividerDrag(binding.dividerH1, binding.pillH1, DividerAxis.H_PRIMARY)
-        attachDividerDrag(binding.dividerH2, binding.pillH2, DividerAxis.H_SECONDARY)
-        attachDividerDrag(binding.dividerV1, binding.pillV1, DividerAxis.V_PRIMARY)
-        attachDividerDrag(binding.dividerV2, binding.pillV2, DividerAxis.V_SECONDARY)
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun attachDividerDrag(handle: View, pill: View, axis: DividerAxis) {
-        var lastTapMs = 0L
-        var moved = false
-        var downX = 0f
-        var downY = 0f
-        val containerLoc = IntArray(2)
-
-        handle.setOnTouchListener { view, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    moved = false
-                    downX = event.rawX
-                    downY = event.rawY
-                    view.parent?.requestDisallowInterceptTouchEvent(true)
-                    pill.setBackgroundResource(R.drawable.bg_divider_pill_active)
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    if (!moved && (kotlin.math.abs(event.rawX - downX) > 6f || kotlin.math.abs(event.rawY - downY) > 6f)) {
-                        moved = true
-                    }
-                    binding.slotContainer.getLocationOnScreen(containerLoc)
-                    val isHorizontalBar = axis == DividerAxis.H_PRIMARY || axis == DividerAxis.H_SECONDARY
-                    val rawRatio = if (isHorizontalBar) {
-                        val h = binding.slotContainer.height.coerceAtLeast(1)
-                        (event.rawY - containerLoc[1]) / h.toFloat()
-                    } else {
-                        val w = binding.slotContainer.width.coerceAtLeast(1)
-                        (event.rawX - containerLoc[0]) / w.toFloat()
-                    }
-                    applyDividerDragRatio(axis, rawRatio)
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    pill.setBackgroundResource(R.drawable.bg_divider_pill)
-                    if (!moved && event.actionMasked == MotionEvent.ACTION_UP) {
-                        val now = SystemClock.uptimeMillis()
-                        if (now - lastTapMs <= DOUBLE_TAP_RESET_MS) {
-                            lastTapMs = 0L
-                            updateState(state.resetSplitRatiosForCurrentMode())
-                        } else {
-                            lastTapMs = now
-                        }
-                    }
-                    true
-                }
-                else -> false
+        DividerDragController.attach(
+            binding = binding,
+            stateProvider = { state },
+            onRatiosChanged = { updated ->
+                state = state.withSplitRatios(updated)
+                GridConstraintApplier.applyGuidelineRatios(binding, state)
+            },
+            onResetCurrentMode = {
+                updateState(state.resetSplitRatiosForCurrentMode())
             }
-        }
-    }
-
-    private fun applyDividerDragRatio(axis: DividerAxis, rawRatio: Float) {
-        val current = state.splitRatios
-        val updated = when (state.layoutMode) {
-            LayoutMode.DUAL_VERTICAL, LayoutMode.DUAL_HORIZONTAL ->
-                current.withDualRatio(rawRatio)
-            LayoutMode.TRIPLE_VERTICAL -> when (axis) {
-                DividerAxis.H_PRIMARY -> current.withTripleFirstRatio(rawRatio)
-                DividerAxis.H_SECONDARY -> current.withTripleSecondRatio(rawRatio)
-                else -> current
-            }
-            LayoutMode.TRIPLE_HORIZONTAL -> when (axis) {
-                DividerAxis.V_PRIMARY -> current.withTripleFirstRatio(rawRatio)
-                DividerAxis.V_SECONDARY -> current.withTripleSecondRatio(rawRatio)
-                else -> current
-            }
-            LayoutMode.TRIPLE_FOCUS_TOP -> when (axis) {
-                DividerAxis.H_PRIMARY -> current.withFocusMainRatio(rawRatio)
-                DividerAxis.V_PRIMARY -> current.withFocusSubRatio(rawRatio)
-                else -> current
-            }
-            LayoutMode.TRIPLE_FOCUS_LEFT -> when (axis) {
-                DividerAxis.V_PRIMARY -> current.withFocusMainRatio(rawRatio)
-                DividerAxis.H_PRIMARY -> current.withFocusSubRatio(rawRatio)
-                else -> current
-            }
-            LayoutMode.QUAD -> when (axis) {
-                DividerAxis.H_PRIMARY -> current.withQuadRowRatio(rawRatio)
-                DividerAxis.V_PRIMARY -> current.withQuadColRatio(rawRatio)
-                else -> current
-            }
-            LayoutMode.QUAD_FOCUS_TOP -> current.withFocusMainRatio(rawRatio)
-            LayoutMode.QUAD_FOCUS_LEFT -> current.withFocusMainRatio(rawRatio)
-            LayoutMode.SINGLE -> current
-        }
-
-        if (updated != current) {
-            state = state.withSplitRatios(updated)
-            applyGuidelineRatios()
-        }
+        )
     }
 
     private fun restorePickerPausedSlots() {
@@ -488,7 +616,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         val current = state.slots.getOrNull(slotIndex) ?: return
         if (current.hasMedia && current.isPlaying != isPlaying) {
             state = state.setPlaying(slotIndex, isPlaying)
-            slotViews[slotIndex].render(state.slots[slotIndex], state.soloSlotIndex == slotIndex, state.swapSourceSlotIndex)
+            renderSingleSlotView(slotIndex)
             syncKeepScreenOn()
         }
     }
@@ -497,8 +625,19 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         val current = state.slots.getOrNull(slotIndex) ?: return
         if (current.hasMedia && current.hasEmbeddedSubtitles != hasAnyTextTracks) {
             state = state.setHasEmbeddedSubtitles(slotIndex, hasAnyTextTracks)
-            slotViews[slotIndex].render(state.slots[slotIndex], state.soloSlotIndex == slotIndex, state.swapSourceSlotIndex)
+            renderSingleSlotView(slotIndex)
         }
+    }
+
+    private fun renderSingleSlotView(slotIndex: Int) {
+        val isSolo = state.soloSlotIndex != null
+        slotViews[slotIndex].render(
+            state = state.slots[slotIndex],
+            isSoloMode = isSolo && state.soloSlotIndex == slotIndex,
+            swapSourceSlotIndex = state.swapSourceSlotIndex,
+            audioSoloSlotIndex = state.audioSoloSlotIndex,
+            syncOffsetBadge = syncBadgeForSlot(slotIndex)
+        )
     }
 
     private fun updateState(newState: MultiPlayerState) {
@@ -509,10 +648,10 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
         renderTopBar()
         if (layoutChanged) {
-            applyGridConstraints()
+            GridConstraintApplier.applyGridConstraints(binding, state)
         }
         if (layoutChanged || ratiosChanged) {
-            applyGuidelineRatios()
+            GridConstraintApplier.applyGuidelineRatios(binding, state)
         }
         if (immersiveChanged) {
             applyImmersiveUi(state.isImmersive)
@@ -521,8 +660,14 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         val isSolo = state.soloSlotIndex != null
         for (i in 0 until MultiPlayerState.MAX_SLOTS) {
             val slotState = state.slots[i]
-            playerHosts[i].applyState(slotState)
-            slotViews[i].render(slotState, isSolo && state.soloSlotIndex == i, state.swapSourceSlotIndex)
+            playerHosts[i].applyState(slotState, state.effectiveVolumeForSlot(i))
+            slotViews[i].render(
+                state = slotState,
+                isSoloMode = isSolo && state.soloSlotIndex == i,
+                swapSourceSlotIndex = state.swapSourceSlotIndex,
+                audioSoloSlotIndex = state.audioSoloSlotIndex,
+                syncOffsetBadge = syncBadgeForSlot(i)
+            )
         }
 
         syncKeepScreenOn()
@@ -549,7 +694,32 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
         )
         binding.btnExitSolo.visibility = if (inSolo) View.VISIBLE else View.GONE
 
+        val audioSolo = state.audioSoloSlotIndex
+        if (audioSolo != null) {
+            binding.btnAudioSoloBadge.visibility = View.VISIBLE
+            binding.txtAudioSoloBadge.text = getString(R.string.audio_solo_badge_format, audioSolo + 1)
+        } else {
+            binding.btnAudioSoloBadge.visibility = View.GONE
+        }
+
+        binding.btnMasterSeek.setBackgroundResource(
+            if (state.isMasterSeekVisible) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        val syncLocked = state.syncLock.isLocked
+        binding.btnSyncLock.setBackgroundResource(
+            if (syncLocked) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.btnMasterSyncLock.setBackgroundResource(
+            if (syncLocked) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.txtMasterSyncLock.setText(
+            if (syncLocked) R.string.sync_lock_on else R.string.sync_lock_off
+        )
+        binding.btnSyncOffsets.visibility = if (syncLocked) View.VISIBLE else View.GONE
+
         binding.topBarScroll.visibility = if (state.isImmersive) View.GONE else View.VISIBLE
+        binding.masterBar.visibility =
+            if (state.isMasterSeekVisible && !state.isImmersive) View.VISIBLE else View.GONE
         val anyControlsVisible = state.visibleSlotIndices().any { state.slots[it].controlsVisible }
         binding.btnRestoreBar.visibility =
             if (state.isImmersive && (anyControlsVisible || !state.hasAnyVisiblePlaying())) {
@@ -558,162 +728,6 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 View.GONE
             }
         binding.swapBanner.visibility = if (state.swapSourceSlotIndex != null) View.VISIBLE else View.GONE
-    }
-
-    private fun applyGuidelineRatios() {
-        val r = state.splitRatios
-        when (state.layoutMode) {
-            LayoutMode.DUAL_VERTICAL -> binding.guideHPrimary.setGuidelinePercent(r.dualRatio)
-            LayoutMode.DUAL_HORIZONTAL -> binding.guideVPrimary.setGuidelinePercent(r.dualRatio)
-            LayoutMode.TRIPLE_VERTICAL -> {
-                binding.guideHPrimary.setGuidelinePercent(r.tripleFirstRatio)
-                binding.guideHSecondary.setGuidelinePercent(r.tripleSecondRatio)
-            }
-            LayoutMode.TRIPLE_HORIZONTAL -> {
-                binding.guideVPrimary.setGuidelinePercent(r.tripleFirstRatio)
-                binding.guideVSecondary.setGuidelinePercent(r.tripleSecondRatio)
-            }
-            LayoutMode.TRIPLE_FOCUS_TOP -> {
-                binding.guideHPrimary.setGuidelinePercent(r.focusMainRatio)
-                binding.guideVPrimary.setGuidelinePercent(r.focusSubRatio)
-            }
-            LayoutMode.TRIPLE_FOCUS_LEFT -> {
-                binding.guideVPrimary.setGuidelinePercent(r.focusMainRatio)
-                binding.guideHPrimary.setGuidelinePercent(r.focusSubRatio)
-            }
-            LayoutMode.QUAD -> {
-                binding.guideHPrimary.setGuidelinePercent(r.quadRowRatio)
-                binding.guideVPrimary.setGuidelinePercent(r.quadColRatio)
-            }
-            LayoutMode.QUAD_FOCUS_TOP -> binding.guideHPrimary.setGuidelinePercent(r.focusMainRatio)
-            LayoutMode.QUAD_FOCUS_LEFT -> binding.guideVPrimary.setGuidelinePercent(r.focusMainRatio)
-            LayoutMode.SINGLE -> Unit
-        }
-    }
-
-    private fun applyGridConstraints() {
-        val set = ConstraintSet()
-        set.clone(binding.slotContainer)
-
-        val slotIds = intArrayOf(R.id.slot0, R.id.slot1, R.id.slot2, R.id.slot3)
-        slotIds.forEach { id ->
-            set.clear(id, ConstraintSet.TOP)
-            set.clear(id, ConstraintSet.BOTTOM)
-            set.clear(id, ConstraintSet.START)
-            set.clear(id, ConstraintSet.END)
-            set.setVisibility(id, View.GONE)
-        }
-
-        val dividerIds = intArrayOf(R.id.dividerH1, R.id.dividerH2, R.id.dividerV1, R.id.dividerV2)
-        dividerIds.forEach { id ->
-            set.setVisibility(id, View.GONE)
-        }
-        // Reset divider spans to full container before narrowing in focus layouts
-        set.connect(R.id.dividerH1, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START)
-        set.connect(R.id.dividerH1, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-        set.connect(R.id.dividerV1, ConstraintSet.TOP, ConstraintSet.PARENT_ID, ConstraintSet.TOP)
-        set.connect(R.id.dividerV1, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-
-        val solo = state.soloSlotIndex
-        if (solo != null) {
-            constrainFull(set, slotIds[solo])
-        } else {
-            when (state.layoutMode) {
-                LayoutMode.SINGLE -> {
-                    constrainFull(set, slotIds[0])
-                }
-                LayoutMode.DUAL_VERTICAL -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[1], R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                }
-                LayoutMode.DUAL_HORIZONTAL -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[1], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                }
-                LayoutMode.TRIPLE_VERTICAL -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[1], R.id.guideHPrimary, R.id.guideHSecondary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[2], R.id.guideHSecondary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                    set.setVisibility(R.id.dividerH2, View.VISIBLE)
-                }
-                LayoutMode.TRIPLE_HORIZONTAL -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[1], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary, R.id.guideVSecondary)
-                    constrainBox(set, slotIds[2], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVSecondary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                    set.setVisibility(R.id.dividerV2, View.VISIBLE)
-                }
-                LayoutMode.TRIPLE_FOCUS_TOP -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[1], R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[2], R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                    set.connect(R.id.dividerV1, ConstraintSet.TOP, R.id.guideHPrimary, ConstraintSet.BOTTOM)
-                    set.connect(R.id.dividerV1, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                }
-                LayoutMode.TRIPLE_FOCUS_LEFT -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[1], ConstraintSet.PARENT_ID, R.id.guideHPrimary, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[2], R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                    set.connect(R.id.dividerH1, ConstraintSet.START, R.id.guideVPrimary, ConstraintSet.END)
-                    set.connect(R.id.dividerH1, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                }
-                LayoutMode.QUAD -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[1], ConstraintSet.PARENT_ID, R.id.guideHPrimary, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[2], R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[3], R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                }
-                LayoutMode.QUAD_FOCUS_TOP -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[1], R.id.guideHPrimary, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVFixed33)
-                    constrainBox(set, slotIds[2], R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVFixed33, R.id.guideVFixed66)
-                    constrainBox(set, slotIds[3], R.id.guideHPrimary, ConstraintSet.PARENT_ID, R.id.guideVFixed66, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
-                }
-                LayoutMode.QUAD_FOCUS_LEFT -> {
-                    constrainBox(set, slotIds[0], ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, R.id.guideVPrimary)
-                    constrainBox(set, slotIds[1], ConstraintSet.PARENT_ID, R.id.guideHFixed33, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[2], R.id.guideHFixed33, R.id.guideHFixed66, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    constrainBox(set, slotIds[3], R.id.guideHFixed66, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
-                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
-                }
-            }
-        }
-
-        set.applyTo(binding.slotContainer)
-    }
-
-    private fun constrainFull(set: ConstraintSet, id: Int) {
-        constrainBox(set, id, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID, ConstraintSet.PARENT_ID)
-    }
-
-    private fun constrainBox(
-        set: ConstraintSet,
-        id: Int,
-        topTarget: Int,
-        bottomTarget: Int,
-        startTarget: Int,
-        endTarget: Int
-    ) {
-        set.setVisibility(id, View.VISIBLE)
-        val topSide = if (topTarget == ConstraintSet.PARENT_ID) ConstraintSet.TOP else ConstraintSet.BOTTOM
-        val bottomSide = if (bottomTarget == ConstraintSet.PARENT_ID) ConstraintSet.BOTTOM else ConstraintSet.TOP
-        val startSide = if (startTarget == ConstraintSet.PARENT_ID) ConstraintSet.START else ConstraintSet.END
-        val endSide = if (endTarget == ConstraintSet.PARENT_ID) ConstraintSet.END else ConstraintSet.START
-
-        set.connect(id, ConstraintSet.TOP, topTarget, topSide)
-        set.connect(id, ConstraintSet.BOTTOM, bottomTarget, bottomSide)
-        set.connect(id, ConstraintSet.START, startTarget, startSide)
-        set.connect(id, ConstraintSet.END, endTarget, endSide)
     }
 
     private fun applyImmersiveUi(immersive: Boolean) {
@@ -751,6 +765,43 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
                 slotViews[idx].updateTimeline(host.currentPositionMs(), host.durationMs())
             }
         }
+
+        if (state.isMasterSeekVisible && !isUserSeekingMaster) {
+            updateMasterTimelineBar()
+        }
+        maybeCorrectSyncDrift()
+    }
+
+    private fun updateMasterTimelineBar() {
+        val visibleLoaded = state.visibleLoadedSlotIndices()
+        if (visibleLoaded.isEmpty()) {
+            currentMasterDurationMs = 0L
+            binding.seekMaster.progress = 0
+            binding.txtMasterTime.text = getString(R.string.timeline_format, "00:00", "00:00")
+            return
+        }
+
+        val (posMs, durMs) = if (state.syncLock.isLocked) {
+            val anchor = state.syncLock.anchorSlotIndex
+            playerHosts[anchor].currentPositionMs() to playerHosts[anchor].durationMs()
+        } else {
+            val lead = visibleLoaded.firstOrNull { state.slots[it].isPlaying } ?: visibleLoaded.first()
+            val maxDur = visibleLoaded.maxOfOrNull { playerHosts[it].durationMs() } ?: 0L
+            playerHosts[lead].currentPositionMs() to maxDur
+        }
+
+        currentMasterDurationMs = durMs
+        val progress = if (durMs > 0L) {
+            ((posMs.coerceIn(0L, durMs) * 1000L) / durMs).toInt().coerceIn(0, 1000)
+        } else {
+            0
+        }
+        binding.seekMaster.progress = progress
+        binding.txtMasterTime.text = getString(
+            R.string.timeline_format,
+            MultiPlayerState.formatTimeMs(posMs),
+            MultiPlayerState.formatTimeMs(durMs)
+        )
     }
 
     private fun resolveDisplayName(uri: Uri): String {
@@ -774,6 +825,7 @@ class MainActivity : AppCompatActivity(), VideoSlotView.Callbacks {
 
     companion object {
         private const val TIMELINE_TICK_MS: Long = 250L
-        private const val DOUBLE_TAP_RESET_MS: Long = 280L
+        private const val DRIFT_CORRECTION_COOLDOWN_MS: Long = 2_000L
+        private const val ALIGN_BEFORE_PLAY_THRESHOLD_MS: Long = 200L
     }
 }

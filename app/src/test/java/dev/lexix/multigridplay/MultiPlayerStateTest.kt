@@ -204,11 +204,18 @@ class MultiPlayerStateTest {
         assertEquals(0.65f, state.slots[0].effectiveVolume, 0.001f)
 
         state = state.setVolume(0, 1.8f)
-        assertEquals(1.0f, state.slots[0].effectiveVolume, 0.001f)
+        assertEquals(1.8f, state.slots[0].effectiveVolume, 0.001f)
+        assertTrue(state.slots[0].isBoosted)
+        assertEquals(180, state.slots[0].volumePercent)
+
+        state = state.setVolume(0, 2.7f)
+        assertEquals(SlotState.MAX_VOLUME, state.slots[0].effectiveVolume, 0.001f)
+        assertEquals(200, state.slots[0].volumePercent)
 
         state = state.setVolume(0, -0.5f)
         assertTrue(state.slots[0].isMuted)
         assertEquals(0f, state.slots[0].effectiveVolume, 0.001f)
+        assertFalse(state.slots[0].isBoosted)
     }
 
     @Test

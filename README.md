@@ -44,7 +44,7 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 
 ---
 
-## Features (`v0.1.1`)
+## Features (`v0.1.2`)
 
 - **Flexible & Asymmetric Layouts (`1` / `2` / `3` / `4`):**
   - `1` — Single fullscreen slot
@@ -57,13 +57,14 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 - **Seamless Layout & Rotation Changes:** All 4 slots stay mounted in a single `ConstraintLayout` (`TextureView`-backed `PlayerView`), so switching layouts or rotating the phone never reloads or interrupts active playback.
 - **Independent Per-Slot Controls (tap any video to toggle):**
   - Play / Pause and timeline seekbar
-  - Independent volume slider (`0%`–`100%`) and Mute toggle with volume memory
+  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited) and Mute toggle with volume memory
+  - **One-tap Audio Solo (`🎧`):** listen exclusively to one slot while silencing others, then toggle back to restore every slot's exact previous volume
   - **Per-slot subtitles (`CC`):** select embedded subtitle tracks or load external `.srt`, `.ass`, `.ssa`, `.vtt`, or `.ttml` files independently without resetting playback position
   - Loop toggle (enabled by default for continuous playback)
   - Playback speed (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
   - Aspect mode toggle (`Fit` / `Crop Fill`)
   - Swap slot position (`⇄`), Solo maximize, replace, or clear video
-- **Global Top Bar:** Multi-video picker (automatically expands layout when selecting 2, 3, or 4 clips), Play All, Pause All, Restart All (`00:00`), Immersive Fullscreen mode, and an in-app privacy summary.
+- **Global Top Bar & Master Seek Bar:** Multi-video picker (automatically expands layout when selecting 2, 3, or 4 clips), Play All, Pause All, Restart All (`00:00`), toggleable **Master Seek Bar** with synchronized scrubbing and `±5s` / `±10s` jumps, **Multi-Cam Reference Offset Lock** (capture live time offsets between cameras, fine-tune in `±0.2s` / `±1s` steps, and seek/play/restart in lockstep), Immersive Fullscreen mode, and an in-app privacy summary.
 - **Decoder Fallback:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` falls back to software decoding automatically if concurrent high-resolution streams exceed device hardware codec limits.
 - **Automatic Localization:** English (default) and Turkish (`tr`) based on system language.
 

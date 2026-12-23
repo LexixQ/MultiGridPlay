@@ -5,8 +5,11 @@ import java.util.Locale
 data class MultiPlayerState(
     val layoutMode: LayoutMode = LayoutMode.DUAL_VERTICAL,
     val soloSlotIndex: Int? = null,
+    val audioSoloSlotIndex: Int? = null,
     val swapSourceSlotIndex: Int? = null,
     val isImmersive: Boolean = false,
+    val isMasterSeekVisible: Boolean = false,
+    val syncLock: SyncLockState = SyncLockState(),
     val splitRatios: SplitRatios = SplitRatios(),
     val slots: List<SlotState> = List(MAX_SLOTS) { SlotState(index = it) }
 ) {
@@ -14,6 +17,9 @@ data class MultiPlayerState(
         require(slots.size == MAX_SLOTS) { "slots size must be $MAX_SLOTS" }
         require(soloSlotIndex == null || soloSlotIndex in 0 until MAX_SLOTS) {
             "soloSlotIndex out of bounds: $soloSlotIndex"
+        }
+        require(audioSoloSlotIndex == null || audioSoloSlotIndex in 0 until MAX_SLOTS) {
+            "audioSoloSlotIndex out of bounds: $audioSoloSlotIndex"
         }
         require(swapSourceSlotIndex == null || swapSourceSlotIndex in 0 until MAX_SLOTS) {
             "swapSourceSlotIndex out of bounds: $swapSourceSlotIndex"
@@ -36,6 +42,63 @@ data class MultiPlayerState(
 
     fun hasAnyVisiblePlaying(): Boolean {
         return visibleSlotIndices().any { slots[it].hasMedia && slots[it].isPlaying }
+    }
+
+    fun visibleLoadedSlotIndices(): List<Int> {
+        return visibleSlotIndices().filter { slots[it].hasMedia }
+    }
+
+    fun effectiveVolumeForSlot(slotIndex: Int): Float {
+        if (slotIndex !in 0 until MAX_SLOTS) return 0f
+        val soloAudio = audioSoloSlotIndex
+        if (soloAudio != null && soloAudio != slotIndex) {
+            return 0f
+        }
+        return slots[slotIndex].effectiveVolume
+    }
+
+    fun isSilencedByAudioSolo(slotIndex: Int): Boolean {
+        return audioSoloSlotIndex != null && audioSoloSlotIndex != slotIndex
+    }
+
+    fun toggleAudioSolo(slotIndex: Int): MultiPlayerState {
+        if (slotIndex !in 0 until MAX_SLOTS) return this
+        if (audioSoloSlotIndex == slotIndex) {
+            return copy(audioSoloSlotIndex = null)
+        }
+        if (!slots[slotIndex].hasMedia) return this
+        val target = slots[slotIndex]
+        val unmutedTarget = if (target.isMuted || target.volume == 0f) {
+            target.copy(
+                isMuted = false,
+                volume = target.lastNonZeroVolume.coerceIn(0.1f, SlotState.MAX_VOLUME)
+            )
+        } else {
+            target
+        }
+        return copy(audioSoloSlotIndex = slotIndex).updateSlot(slotIndex) { unmutedTarget }
+    }
+
+    fun clearAudioSolo(): MultiPlayerState {
+        if (audioSoloSlotIndex == null) return this
+        return copy(audioSoloSlotIndex = null)
+    }
+
+    fun withMasterSeekVisible(visible: Boolean): MultiPlayerState {
+        return copy(isMasterSeekVisible = visible)
+    }
+
+    fun toggleMasterSeekVisible(): MultiPlayerState {
+        return copy(isMasterSeekVisible = !isMasterSeekVisible)
+    }
+
+    fun withSyncLock(lock: SyncLockState): MultiPlayerState {
+        return copy(syncLock = lock)
+    }
+
+    fun unlockSync(): MultiPlayerState {
+        if (!syncLock.isLocked) return this
+        return copy(syncLock = syncLock.unlock())
     }
 
     fun withLayoutMode(mode: LayoutMode): MultiPlayerState {
@@ -92,8 +155,16 @@ data class MultiPlayerState(
         updated[firstIndex] = second.copy(index = firstIndex, controlsVisible = false)
         updated[secondIndex] = first.copy(index = secondIndex, controlsVisible = false)
 
+        val nextAudioSolo = when (audioSoloSlotIndex) {
+            firstIndex -> secondIndex
+            secondIndex -> firstIndex
+            else -> audioSoloSlotIndex
+        }
+
         return copy(
             swapSourceSlotIndex = null,
+            audioSoloSlotIndex = nextAudioSolo,
+            syncLock = syncLock.swapSlots(firstIndex, secondIndex),
             slots = updated.toList()
         ).pauseHiddenSlots()
     }
@@ -115,7 +186,7 @@ data class MultiPlayerState(
 
     fun assignSingle(slotIndex: Int, uriString: String, displayName: String): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS || uriString.isBlank()) return this
-        return updateSlot(slotIndex) { slot ->
+        return copy(syncLock = syncLock.withoutSlot(slotIndex)).updateSlot(slotIndex) { slot ->
             slot.copy(
                 uriString = uriString,
                 displayName = displayName.ifBlank { "Video ${slotIndex + 1}" },
@@ -167,8 +238,14 @@ data class MultiPlayerState(
     fun clearSlot(slotIndex: Int): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
         val nextSolo = if (soloSlotIndex == slotIndex) null else soloSlotIndex
+        val nextAudioSolo = if (audioSoloSlotIndex == slotIndex) null else audioSoloSlotIndex
         val nextSwap = if (swapSourceSlotIndex == slotIndex) null else swapSourceSlotIndex
-        return copy(soloSlotIndex = nextSolo, swapSourceSlotIndex = nextSwap).updateSlot(slotIndex) {
+        return copy(
+            soloSlotIndex = nextSolo,
+            audioSoloSlotIndex = nextAudioSolo,
+            swapSourceSlotIndex = nextSwap,
+            syncLock = syncLock.withoutSlot(slotIndex)
+        ).updateSlot(slotIndex) {
             SlotState(index = slotIndex)
         }
     }
@@ -195,8 +272,10 @@ data class MultiPlayerState(
 
     fun setVolume(slotIndex: Int, rawVolume: Float): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
-        val clamped = rawVolume.coerceIn(0f, 1f)
-        return updateSlot(slotIndex) { slot ->
+        val clamped = rawVolume.coerceIn(0f, SlotState.MAX_VOLUME)
+        val releaseAudioSolo = audioSoloSlotIndex != null && audioSoloSlotIndex != slotIndex && clamped > 0f
+        val base = if (releaseAudioSolo) copy(audioSoloSlotIndex = null) else this
+        return base.updateSlot(slotIndex) { slot ->
             if (clamped == 0f) {
                 slot.copy(volume = 0f, isMuted = true)
             } else {
@@ -207,12 +286,23 @@ data class MultiPlayerState(
 
     fun toggleMute(slotIndex: Int): MultiPlayerState {
         if (slotIndex !in 0 until MAX_SLOTS) return this
+        // Tapping mute on a slot currently silenced by Audio Solo exits Audio Solo and restores this slot's sound.
+        if (audioSoloSlotIndex != null && audioSoloSlotIndex != slotIndex) {
+            return copy(audioSoloSlotIndex = null).updateSlot(slotIndex) { slot ->
+                if (slot.isMuted || slot.volume == 0f) {
+                    val restored = slot.lastNonZeroVolume.coerceIn(0.1f, SlotState.MAX_VOLUME)
+                    slot.copy(isMuted = false, volume = restored)
+                } else {
+                    slot
+                }
+            }
+        }
         return updateSlot(slotIndex) { slot ->
             if (slot.isMuted || slot.volume == 0f) {
-                val restored = slot.lastNonZeroVolume.coerceIn(0.1f, 1f)
+                val restored = slot.lastNonZeroVolume.coerceIn(0.1f, SlotState.MAX_VOLUME)
                 slot.copy(isMuted = false, volume = restored)
             } else {
-                slot.copy(isMuted = true, lastNonZeroVolume = slot.volume.coerceIn(0.1f, 1f))
+                slot.copy(isMuted = true, lastNonZeroVolume = slot.volume.coerceIn(0.1f, SlotState.MAX_VOLUME))
             }
         }
     }
@@ -291,8 +381,12 @@ data class MultiPlayerState(
     }
 
     private fun pauseHiddenSlots(): MultiPlayerState {
+        val visible = visibleSlotIndices().toSet()
         val hidden = hiddenSlotIndices().toSet()
+        val nextAudioSolo = audioSoloSlotIndex?.takeIf { it in visible }
         return copy(
+            audioSoloSlotIndex = nextAudioSolo,
+            syncLock = syncLock.retainVisibleSlots(visible),
             slots = slots.map { slot ->
                 if (slot.index in hidden && slot.isPlaying) {
                     slot.copy(isPlaying = false, controlsVisible = false)
