@@ -137,6 +137,24 @@ object DividerDragController {
             }
             LayoutMode.QUAD_FOCUS_TOP, LayoutMode.QUAD_FOCUS_LEFT ->
                 current.withFocusMainRatio(rawRatio)
+            LayoutMode.SIX_PORTRAIT -> when (axis) {
+                Axis.V_PRIMARY -> current.withQuadColRatio(rawRatio)
+                Axis.H_PRIMARY -> current.withGridRowFirstRatio(rawRatio)
+                Axis.H_SECONDARY -> current.withGridRowSecondRatio(rawRatio)
+                else -> current
+            }
+            LayoutMode.SIX_LANDSCAPE -> when (axis) {
+                Axis.H_PRIMARY -> current.withQuadRowRatio(rawRatio)
+                Axis.V_PRIMARY -> current.withGridColFirstRatio(rawRatio)
+                Axis.V_SECONDARY -> current.withGridColSecondRatio(rawRatio)
+                else -> current
+            }
+            LayoutMode.NINE -> when (axis) {
+                Axis.H_PRIMARY -> current.withGridRowFirstRatio(rawRatio)
+                Axis.H_SECONDARY -> current.withGridRowSecondRatio(rawRatio)
+                Axis.V_PRIMARY -> current.withGridColFirstRatio(rawRatio)
+                Axis.V_SECONDARY -> current.withGridColSecondRatio(rawRatio)
+            }
             LayoutMode.SINGLE -> current
         }
     }

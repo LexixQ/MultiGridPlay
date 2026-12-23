@@ -40,6 +40,22 @@ object GridConstraintApplier {
             }
             LayoutMode.QUAD_FOCUS_TOP -> binding.guideHPrimary.setGuidelinePercent(r.focusMainRatio)
             LayoutMode.QUAD_FOCUS_LEFT -> binding.guideVPrimary.setGuidelinePercent(r.focusMainRatio)
+            LayoutMode.SIX_PORTRAIT -> {
+                binding.guideVPrimary.setGuidelinePercent(r.quadColRatio)
+                binding.guideHPrimary.setGuidelinePercent(r.gridRowFirstRatio)
+                binding.guideHSecondary.setGuidelinePercent(r.gridRowSecondRatio)
+            }
+            LayoutMode.SIX_LANDSCAPE -> {
+                binding.guideHPrimary.setGuidelinePercent(r.quadRowRatio)
+                binding.guideVPrimary.setGuidelinePercent(r.gridColFirstRatio)
+                binding.guideVSecondary.setGuidelinePercent(r.gridColSecondRatio)
+            }
+            LayoutMode.NINE -> {
+                binding.guideHPrimary.setGuidelinePercent(r.gridRowFirstRatio)
+                binding.guideHSecondary.setGuidelinePercent(r.gridRowSecondRatio)
+                binding.guideVPrimary.setGuidelinePercent(r.gridColFirstRatio)
+                binding.guideVSecondary.setGuidelinePercent(r.gridColSecondRatio)
+            }
             LayoutMode.SINGLE -> Unit
         }
     }
@@ -48,7 +64,11 @@ object GridConstraintApplier {
         val set = ConstraintSet()
         set.clone(binding.slotContainer)
 
-        val slotIds = intArrayOf(R.id.slot0, R.id.slot1, R.id.slot2, R.id.slot3)
+        val slotIds = intArrayOf(
+            R.id.slot0, R.id.slot1, R.id.slot2,
+            R.id.slot3, R.id.slot4, R.id.slot5,
+            R.id.slot6, R.id.slot7, R.id.slot8
+        )
         slotIds.forEach { id ->
             set.clear(id, ConstraintSet.TOP)
             set.clear(id, ConstraintSet.BOTTOM)
@@ -138,6 +158,46 @@ object GridConstraintApplier {
                     constrainBox(set, slotIds[2], R.id.guideHFixed33, R.id.guideHFixed66, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
                     constrainBox(set, slotIds[3], R.id.guideHFixed66, ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
                     set.setVisibility(R.id.dividerV1, View.VISIBLE)
+                }
+                LayoutMode.SIX_PORTRAIT -> {
+                    val rows = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideHPrimary, R.id.guideHSecondary, ConstraintSet.PARENT_ID)
+                    val cols = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideVPrimary, ConstraintSet.PARENT_ID)
+                    var idx = 0
+                    for (r in 0 until 3) {
+                        for (c in 0 until 2) {
+                            constrainBox(set, slotIds[idx++], rows[r], rows[r + 1], cols[c], cols[c + 1])
+                        }
+                    }
+                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
+                    set.setVisibility(R.id.dividerH2, View.VISIBLE)
+                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
+                }
+                LayoutMode.SIX_LANDSCAPE -> {
+                    val rows = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideHPrimary, ConstraintSet.PARENT_ID)
+                    val cols = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideVPrimary, R.id.guideVSecondary, ConstraintSet.PARENT_ID)
+                    var idx = 0
+                    for (r in 0 until 2) {
+                        for (c in 0 until 3) {
+                            constrainBox(set, slotIds[idx++], rows[r], rows[r + 1], cols[c], cols[c + 1])
+                        }
+                    }
+                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
+                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
+                    set.setVisibility(R.id.dividerV2, View.VISIBLE)
+                }
+                LayoutMode.NINE -> {
+                    val rows = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideHPrimary, R.id.guideHSecondary, ConstraintSet.PARENT_ID)
+                    val cols = intArrayOf(ConstraintSet.PARENT_ID, R.id.guideVPrimary, R.id.guideVSecondary, ConstraintSet.PARENT_ID)
+                    var idx = 0
+                    for (r in 0 until 3) {
+                        for (c in 0 until 3) {
+                            constrainBox(set, slotIds[idx++], rows[r], rows[r + 1], cols[c], cols[c + 1])
+                        }
+                    }
+                    set.setVisibility(R.id.dividerH1, View.VISIBLE)
+                    set.setVisibility(R.id.dividerH2, View.VISIBLE)
+                    set.setVisibility(R.id.dividerV1, View.VISIBLE)
+                    set.setVisibility(R.id.dividerV2, View.VISIBLE)
                 }
             }
         }

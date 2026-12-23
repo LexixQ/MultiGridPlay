@@ -1,9 +1,17 @@
 package dev.lexix.multigridplay.model
 
+data class PlaylistEntry(
+    val uriString: String,
+    val displayName: String
+)
+
 data class SlotState(
     val index: Int,
     val uriString: String? = null,
     val displayName: String = "",
+    val playlist: List<PlaylistEntry> = emptyList(),
+    val playlistIndex: Int = 0,
+    val isShuffle: Boolean = false,
     val isPlaying: Boolean = false,
     val volume: Float = 1.0f,
     val lastNonZeroVolume: Float = 1.0f,
@@ -11,6 +19,10 @@ data class SlotState(
     val isLooping: Boolean = true,
     val speed: Float = 1.0f,
     val isZoomFill: Boolean = false,
+    val transform: VideoTransformState = VideoTransformState(),
+    val audioDelayMs: Long = 0L,
+    val abLoopStartMs: Long? = null,
+    val abLoopEndMs: Long? = null,
     val controlsVisible: Boolean = false,
     val externalSubtitleUri: String? = null,
     val externalSubtitleName: String = "",
@@ -21,8 +33,17 @@ data class SlotState(
     val hasMedia: Boolean
         get() = !uriString.isNullOrBlank()
 
+    val hasPlaylist: Boolean
+        get() = playlist.size > 1
+
     val hasExternalSubtitle: Boolean
         get() = !externalSubtitleUri.isNullOrBlank()
+
+    val hasAbLoop: Boolean
+        get() = abLoopStartMs != null && abLoopEndMs != null && abLoopEndMs > abLoopStartMs
+
+    val hasAbStartOnly: Boolean
+        get() = abLoopStartMs != null && abLoopEndMs == null
 
     val effectiveVolume: Float
         get() = if (isMuted) 0f else volume.coerceIn(0f, MAX_VOLUME)
@@ -36,6 +57,8 @@ data class SlotState(
     companion object {
         const val MAX_VOLUME: Float = 2.0f
         const val MAX_VOLUME_PERCENT: Int = 200
+        const val MAX_AUDIO_DELAY_MS: Long = 2_000L
+        const val MIN_AB_SPAN_MS: Long = 300L
         val SPEED_STEPS: List<Float> = listOf(0.5f, 1.0f, 1.25f, 1.5f, 2.0f)
 
         fun formatSpeed(speed: Float): String {
@@ -44,6 +67,14 @@ data class SlotState(
             } else {
                 val trimmed = speed.toString().trimEnd('0').trimEnd('.')
                 "${trimmed}x"
+            }
+        }
+
+        fun formatAudioDelayMs(delayMs: Long): String {
+            return when {
+                delayMs > 0L -> "+${delayMs}ms"
+                delayMs < 0L -> "${delayMs}ms"
+                else -> "0ms"
             }
         }
     }

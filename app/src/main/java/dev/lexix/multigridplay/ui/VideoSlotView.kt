@@ -1,10 +1,15 @@
 package dev.lexix.multigridplay.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.Gravity
 import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.SeekBar
@@ -18,6 +23,7 @@ import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.databinding.ViewVideoSlotBinding
 import dev.lexix.multigridplay.model.MultiPlayerState
 import dev.lexix.multigridplay.model.SlotState
+import dev.lexix.multigridplay.model.VideoTransformState
 
 @UnstableApi
 class VideoSlotView @JvmOverloads constructor(
@@ -31,6 +37,7 @@ class VideoSlotView @JvmOverloads constructor(
         fun onToggleControls(slotIndex: Int)
         fun onTogglePlayPause(slotIndex: Int)
         fun onSeekTo(slotIndex: Int, positionMs: Long)
+        fun onRelativeSeek(slotIndex: Int, deltaMs: Long)
         fun onVolumeChanged(slotIndex: Int, volume: Float)
         fun onToggleMute(slotIndex: Int)
         fun onToggleAudioSolo(slotIndex: Int)
@@ -42,6 +49,15 @@ class VideoSlotView @JvmOverloads constructor(
         fun onSwapTargetTapped(slotIndex: Int)
         fun onToggleSolo(slotIndex: Int)
         fun onClearSlot(slotIndex: Int)
+        fun onStepFrame(slotIndex: Int, direction: Int)
+        fun onCycleAbLoop(slotIndex: Int)
+        fun onRotate90(slotIndex: Int)
+        fun onToggleFlipH(slotIndex: Int)
+        fun onToggleFlipV(slotIndex: Int)
+        fun onTransformChanged(slotIndex: Int, transform: VideoTransformState)
+        fun onResetTransform(slotIndex: Int)
+        fun onOpenAudioTune(slotIndex: Int)
+        fun onOpenPlaylist(slotIndex: Int)
     }
 
     private val binding: ViewVideoSlotBinding =
@@ -53,14 +69,120 @@ class VideoSlotView @JvmOverloads constructor(
     private var isUpdatingVolumeProgrammatically: Boolean = false
     private var currentDurationMs: Long = 0L
     private var isInSwapMode: Boolean = false
+    private var hasLoadedMedia: Boolean = false
+    private var currentTransform: VideoTransformState = VideoTransformState()
+
+    private val hideHudRunnable = Runnable {
+        binding.txtGestureHud.visibility = View.GONE
+    }
+
+    private val scaleDetector = ScaleGestureDetector(
+        context,
+        object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                if (!hasLoadedMedia || isInSwapMode) return false
+                val nextScale = currentTransform.zoomScale * detector.scaleFactor
+                currentTransform = currentTransform.withZoomAndPan(
+                    rawScale = nextScale,
+                    rawPanX = currentTransform.panX,
+                    rawPanY = currentTransform.panY,
+                    viewWidth = width.toFloat(),
+                    viewHeight = height.toFloat()
+                )
+                applyVideoTransform(currentTransform)
+                callbacks?.onTransformChanged(slotIndex, currentTransform)
+                showGestureHud(currentTransform.formatZoomLabel(), Gravity.CENTER)
+                return true
+            }
+        }
+    )
+
+    private val gestureDetector = GestureDetector(
+        context,
+        object : GestureDetector.SimpleOnGestureListener() {
+            override fun onDown(e: MotionEvent): Boolean = true
+
+            override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
+                if (isInSwapMode) {
+                    callbacks?.onSwapTargetTapped(slotIndex)
+                } else if (hasLoadedMedia) {
+                    callbacks?.onToggleControls(slotIndex)
+                }
+                return true
+            }
+
+            override fun onDoubleTap(e: MotionEvent): Boolean {
+                if (isInSwapMode || !hasLoadedMedia) return false
+                val fracX = e.x / width.coerceAtLeast(1).toFloat()
+                when {
+                    fracX < 0.35f -> {
+                        callbacks?.onRelativeSeek(slotIndex, -DOUBLE_TAP_SEEK_MS)
+                        showGestureHud(context.getString(R.string.gesture_seek_back), Gravity.CENTER_VERTICAL or Gravity.START)
+                    }
+                    fracX > 0.65f -> {
+                        callbacks?.onRelativeSeek(slotIndex, DOUBLE_TAP_SEEK_MS)
+                        showGestureHud(context.getString(R.string.gesture_seek_fwd), Gravity.CENTER_VERTICAL or Gravity.END)
+                    }
+                    else -> {
+                        if (currentTransform.isZoomed) {
+                            currentTransform = currentTransform.resetZoomAndPan()
+                            applyVideoTransform(currentTransform)
+                            callbacks?.onTransformChanged(slotIndex, currentTransform)
+                            showGestureHud(currentTransform.formatZoomLabel(), Gravity.CENTER)
+                        } else {
+                            callbacks?.onTogglePlayPause(slotIndex)
+                        }
+                    }
+                }
+                return true
+            }
+
+            override fun onScroll(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                distanceX: Float,
+                distanceY: Float
+            ): Boolean {
+                if (!hasLoadedMedia || isInSwapMode || scaleDetector.isInProgress || !currentTransform.isZoomed) {
+                    return false
+                }
+                currentTransform = currentTransform.withZoomAndPan(
+                    rawScale = currentTransform.zoomScale,
+                    rawPanX = currentTransform.panX - distanceX,
+                    rawPanY = currentTransform.panY - distanceY,
+                    viewWidth = width.toFloat(),
+                    viewHeight = height.toFloat()
+                )
+                applyVideoTransform(currentTransform)
+                callbacks?.onTransformChanged(slotIndex, currentTransform)
+                return true
+            }
+
+            override fun onLongPress(e: MotionEvent) {
+                if (!scaleDetector.isInProgress) {
+                    callbacks?.onStartSwap(slotIndex)
+                }
+            }
+        }
+    )
 
     val playerView: PlayerView
         get() = binding.playerView
 
     init {
+        clipChildren = true
+        clipToPadding = true
+        binding.playerView.clipChildren = true
         setBackgroundResource(R.drawable.bg_slot_border)
         styleSubtitleView()
         setupListeners()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (hasLoadedMedia) {
+            applyVideoTransform(currentTransform)
+        }
     }
 
     fun configure(index: Int, callbacks: Callbacks) {
@@ -77,6 +199,9 @@ class VideoSlotView @JvmOverloads constructor(
         syncOffsetBadge: String? = null
     ) {
         isInSwapMode = swapSourceSlotIndex != null
+        hasLoadedMedia = state.hasMedia
+        currentTransform = state.transform
+
         val borderRes = when {
             swapSourceSlotIndex == slotIndex -> R.drawable.bg_slot_swap_source
             swapSourceSlotIndex != null -> R.drawable.bg_slot_swap_target
@@ -97,10 +222,18 @@ class VideoSlotView @JvmOverloads constructor(
             binding.txtError.visibility = View.GONE
         }
 
-        if (!hasMedia) return
+        if (!hasMedia) {
+            applyVideoTransform(VideoTransformState())
+            return
+        }
 
-        binding.txtTitle.text = if (syncOffsetBadge != null) {
-            "[$syncOffsetBadge] ${state.displayName}"
+        val badges = buildList {
+            if (syncOffsetBadge != null) add(syncOffsetBadge)
+            if (state.hasPlaylist) add("${state.playlistIndex + 1}/${state.playlist.size}")
+            if (state.audioDelayMs != 0L) add(SlotState.formatAudioDelayMs(state.audioDelayMs))
+        }
+        binding.txtTitle.text = if (badges.isNotEmpty()) {
+            "[${badges.joinToString(" • ")}] ${state.displayName}"
         } else {
             state.displayName
         }
@@ -120,6 +253,7 @@ class VideoSlotView @JvmOverloads constructor(
         } else {
             AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
+        applyVideoTransform(state.transform)
 
         binding.btnPlayPause.setImageResource(
             if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
@@ -189,6 +323,44 @@ class VideoSlotView @JvmOverloads constructor(
         binding.btnSolo.setImageResource(
             if (isSoloMode) R.drawable.ic_fullscreen_exit else R.drawable.ic_fullscreen
         )
+
+        // Tools row highlights (#7, #8, #15, #20, #21, #26)
+        when {
+            state.hasAbLoop -> {
+                binding.btnAbLoop.setText(R.string.ab_loop_label)
+                binding.btnAbLoop.setBackgroundResource(R.drawable.bg_pill_active)
+            }
+            state.hasAbStartOnly -> {
+                binding.btnAbLoop.setText(R.string.ab_loop_a_label)
+                binding.btnAbLoop.setBackgroundResource(R.drawable.bg_pill_active)
+            }
+            else -> {
+                binding.btnAbLoop.setText(R.string.ab_loop_label)
+                binding.btnAbLoop.setBackgroundResource(R.drawable.bg_pill_inactive)
+            }
+        }
+
+        binding.btnRotate.setBackgroundResource(
+            if (state.transform.rotationDegrees != 0) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.btnFlipH.setBackgroundResource(
+            if (state.transform.flipHorizontal) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.btnFlipV.setBackgroundResource(
+            if (state.transform.flipVertical) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.btnResetZoom.visibility = if (state.transform.isTransformed) View.VISIBLE else View.GONE
+        binding.btnResetZoom.text = if (state.transform.isZoomed) {
+            state.transform.formatZoomLabel()
+        } else {
+            context.getString(R.string.reset_zoom_label)
+        }
+        binding.btnAudioTune.setBackgroundResource(
+            if (state.audioDelayMs != 0L) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
+        binding.btnPlaylist.setBackgroundResource(
+            if (state.hasPlaylist) R.drawable.bg_pill_active else R.drawable.bg_pill_inactive
+        )
     }
 
     fun updateTimeline(positionMs: Long, durationMs: Long) {
@@ -206,6 +378,41 @@ class VideoSlotView @JvmOverloads constructor(
             MultiPlayerState.formatTimeMs(positionMs),
             MultiPlayerState.formatTimeMs(durationMs)
         )
+    }
+
+    private fun applyVideoTransform(transform: VideoTransformState) {
+        val surface = binding.playerView.videoSurfaceView ?: return
+        val sw = surface.width
+        val sh = surface.height
+        if (sw > 0 && sh > 0) {
+            surface.pivotX = sw / 2f
+            surface.pivotY = sh / 2f
+        }
+        val rotFit = if ((transform.rotationDegrees == 90 || transform.rotationDegrees == 270) && sw > 0 && sh > 0 && width > 0 && height > 0) {
+            minOf(width.toFloat() / sh.toFloat(), height.toFloat() / sw.toFloat()).coerceIn(0.25f, 4f)
+        } else {
+            1f
+        }
+        val signX = if (transform.flipHorizontal) -1f else 1f
+        val signY = if (transform.flipVertical) -1f else 1f
+        surface.rotation = transform.rotationDegrees.toFloat()
+        surface.scaleX = signX * transform.zoomScale * rotFit
+        surface.scaleY = signY * transform.zoomScale * rotFit
+        surface.translationX = transform.panX
+        surface.translationY = transform.panY
+    }
+
+    private fun showGestureHud(label: String, gravity: Int) {
+        val lp = binding.txtGestureHud.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = gravity
+        val marginPx = (20 * resources.displayMetrics.density).toInt()
+        lp.marginStart = if (gravity and Gravity.START == Gravity.START) marginPx else 0
+        lp.marginEnd = if (gravity and Gravity.END == Gravity.END) marginPx else 0
+        binding.txtGestureHud.layoutParams = lp
+        binding.txtGestureHud.text = label
+        binding.txtGestureHud.visibility = View.VISIBLE
+        removeCallbacks(hideHudRunnable)
+        postDelayed(hideHudRunnable, HUD_HIDE_DELAY_MS)
     }
 
     private fun styleSubtitleView() {
@@ -226,6 +433,7 @@ class VideoSlotView @JvmOverloads constructor(
         }
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun setupListeners() {
         val emptyClick = OnClickListener {
             if (isInSwapMode) {
@@ -237,67 +445,45 @@ class VideoSlotView @JvmOverloads constructor(
         binding.btnPickEmpty.setOnClickListener(emptyClick)
         binding.emptyState.setOnClickListener(emptyClick)
 
-        val videoSurfaceClick = OnClickListener {
-            if (isInSwapMode) {
-                callbacks?.onSwapTargetTapped(slotIndex)
-            } else {
-                callbacks?.onToggleControls(slotIndex)
-            }
-        }
-        binding.playerView.setOnClickListener(videoSurfaceClick)
-        binding.controlsOverlay.setOnClickListener(videoSurfaceClick)
-        setOnClickListener {
-            if (isInSwapMode) {
-                callbacks?.onSwapTargetTapped(slotIndex)
-            }
-        }
-
         val longPressSwap = OnLongClickListener {
             callbacks?.onStartSwap(slotIndex)
             true
         }
-        setOnLongClickListener(longPressSwap)
-        binding.playerView.setOnLongClickListener(longPressSwap)
-        binding.controlsOverlay.setOnLongClickListener(longPressSwap)
         binding.emptyState.setOnLongClickListener(longPressSwap)
         binding.btnPickEmpty.setOnLongClickListener(longPressSwap)
 
-        binding.overlayTop.setOnClickListener { /* consume click so controls stay visible */ }
-        binding.overlayBottom.setOnClickListener { /* consume click so controls stay visible */ }
+        val surfaceTouchListener = OnTouchListener { _, event ->
+            scaleDetector.onTouchEvent(event)
+            gestureDetector.onTouchEvent(event)
+            true
+        }
+        binding.playerView.setOnTouchListener(surfaceTouchListener)
+        binding.controlsOverlay.setOnTouchListener(surfaceTouchListener)
 
-        binding.btnPlayPause.setOnClickListener {
-            callbacks?.onTogglePlayPause(slotIndex)
-        }
-        binding.btnMute.setOnClickListener {
-            callbacks?.onToggleMute(slotIndex)
-        }
-        binding.btnAudioSolo.setOnClickListener {
-            callbacks?.onToggleAudioSolo(slotIndex)
-        }
-        binding.btnSubtitles.setOnClickListener {
-            callbacks?.onOpenSubtitles(slotIndex)
-        }
-        binding.btnLoop.setOnClickListener {
-            callbacks?.onToggleLoop(slotIndex)
-        }
-        binding.btnSpeed.setOnClickListener {
-            callbacks?.onCycleSpeed(slotIndex)
-        }
-        binding.btnResize.setOnClickListener {
-            callbacks?.onToggleResize(slotIndex)
-        }
-        binding.btnSwap.setOnClickListener {
-            callbacks?.onStartSwap(slotIndex)
-        }
-        binding.btnSolo.setOnClickListener {
-            callbacks?.onToggleSolo(slotIndex)
-        }
-        binding.btnReplace.setOnClickListener {
-            callbacks?.onPickVideo(slotIndex)
-        }
-        binding.btnClear.setOnClickListener {
-            callbacks?.onClearSlot(slotIndex)
-        }
+        binding.overlayTop.setOnClickListener { /* consume click */ }
+        binding.overlayBottom.setOnClickListener { /* consume click */ }
+
+        binding.btnPlayPause.setOnClickListener { callbacks?.onTogglePlayPause(slotIndex) }
+        binding.btnMute.setOnClickListener { callbacks?.onToggleMute(slotIndex) }
+        binding.btnAudioSolo.setOnClickListener { callbacks?.onToggleAudioSolo(slotIndex) }
+        binding.btnSubtitles.setOnClickListener { callbacks?.onOpenSubtitles(slotIndex) }
+        binding.btnLoop.setOnClickListener { callbacks?.onToggleLoop(slotIndex) }
+        binding.btnSpeed.setOnClickListener { callbacks?.onCycleSpeed(slotIndex) }
+        binding.btnResize.setOnClickListener { callbacks?.onToggleResize(slotIndex) }
+        binding.btnSwap.setOnClickListener { callbacks?.onStartSwap(slotIndex) }
+        binding.btnSolo.setOnClickListener { callbacks?.onToggleSolo(slotIndex) }
+        binding.btnReplace.setOnClickListener { callbacks?.onPickVideo(slotIndex) }
+        binding.btnClear.setOnClickListener { callbacks?.onClearSlot(slotIndex) }
+
+        binding.btnFramePrev.setOnClickListener { callbacks?.onStepFrame(slotIndex, -1) }
+        binding.btnFrameNext.setOnClickListener { callbacks?.onStepFrame(slotIndex, +1) }
+        binding.btnAbLoop.setOnClickListener { callbacks?.onCycleAbLoop(slotIndex) }
+        binding.btnRotate.setOnClickListener { callbacks?.onRotate90(slotIndex) }
+        binding.btnFlipH.setOnClickListener { callbacks?.onToggleFlipH(slotIndex) }
+        binding.btnFlipV.setOnClickListener { callbacks?.onToggleFlipV(slotIndex) }
+        binding.btnResetZoom.setOnClickListener { callbacks?.onResetTransform(slotIndex) }
+        binding.btnAudioTune.setOnClickListener { callbacks?.onOpenAudioTune(slotIndex) }
+        binding.btnPlaylist.setOnClickListener { callbacks?.onOpenPlaylist(slotIndex) }
 
         binding.seekPosition.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
@@ -328,7 +514,6 @@ class VideoSlotView @JvmOverloads constructor(
         binding.seekVolume.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && !isUpdatingVolumeProgrammatically) {
-                    // Gentle magnetic detent around 100% makes landing on unity gain effortless.
                     val snapped = if (progress in 97..103) 100 else progress
                     if (snapped != progress) {
                         isUpdatingVolumeProgrammatically = true
@@ -349,5 +534,10 @@ class VideoSlotView @JvmOverloads constructor(
             view,
             ColorStateList.valueOf(ContextCompat.getColor(context, colorRes))
         )
+    }
+
+    companion object {
+        private const val DOUBLE_TAP_SEEK_MS: Long = 5_000L
+        private const val HUD_HIDE_DELAY_MS: Long = 650L
     }
 }

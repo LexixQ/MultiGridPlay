@@ -5,6 +5,8 @@
     <string name="layout_2" translatable="false">2</string>
     <string name="layout_3" translatable="false">3</string>
     <string name="layout_4" translatable="false">4</string>
+    <string name="layout_6" translatable="false">6</string>
+    <string name="layout_9" translatable="false">9</string>
     <string name="pick_video">Pick Video</string>
     <string name="pick_multi">Multi</string>
     <string name="slot_label_format">Slot %1$d</string>
@@ -67,4 +69,70 @@
     <string name="nudge_plus_200ms" translatable="false">+0.2s</string>
     <string name="nudge_plus_1s" translatable="false">+1s</string>
     <string name="sync_reset_zero" translatable="false">0s</string>
+    <string name="master_mute_desc">Master mute / unmute all slots</string>
+    <string name="global_speed_desc">Sync playback speed across all visible slots</string>
+    <string name="touch_lock_desc">Lock screen touches</string>
+    <string name="touch_unlock_hint">Hold or double-tap to unlock</string>
+    <string name="touch_locked_toast">Touch Lock active — hold lock button to unlock</string>
+    <string name="touch_unlocked_toast">Touch Lock released</string>
+    <string name="bg_audio_desc">Toggle background &amp; screen-off audio</string>
+    <string name="bg_audio_on_toast">Background audio ON — playback continues with screen off</string>
+    <string name="bg_audio_off_toast">Background audio OFF</string>
+    <string name="bg_audio_channel_name">Background Audio Playback</string>
+    <string name="bg_audio_notification_text">Playing %1$d video(s) in background</string>
+    <string name="presets_desc">Workspace presets &amp; resume settings</string>
+    <string name="export_desc">Export offline grid MP4 collage</string>
+    <string name="frame_prev_label" translatable="false">-1f</string>
+    <string name="frame_next_label" translatable="false">+1f</string>
+    <string name="ab_loop_label" translatable="false">A-B</string>
+    <string name="ab_loop_a_label" translatable="false">A…</string>
+    <string name="rotate_desc">Rotate video 90°</string>
+    <string name="flip_h_desc">Mirror horizontally</string>
+    <string name="flip_v_desc">Mirror vertically</string>
+    <string name="reset_zoom_label" translatable="false">1x</string>
+    <string name="audio_tune_desc">Audio tracks &amp; sync delay</string>
+    <string name="playlist_desc">Slot playlist queue</string>
+    <string name="audio_track_fallback">Audio Track %1$d</string>
+    <string name="audio_dialog_title">Audio &amp; Sync — Slot %1$d</string>
+    <string name="audio_tracks_header">Audio Tracks</string>
+    <string name="audio_no_extra_tracks">Default audio track</string>
+    <string name="audio_delay_header_format">Audio Sync Delay: %1$s</string>
+    <string name="delay_minus_250" translatable="false">-250ms</string>
+    <string name="delay_minus_50" translatable="false">-50ms</string>
+    <string name="delay_zero" translatable="false">0ms</string>
+    <string name="delay_plus_50" translatable="false">+50ms</string>
+    <string name="delay_plus_250" translatable="false">+250ms</string>
+    <string name="playlist_dialog_title">Playlist — Slot %1$d (%2$d)</string>
+    <string name="playlist_add_videos">+ Add Videos</string>
+    <string name="playlist_shuffle_on">Shuffle: ON</string>
+    <string name="playlist_shuffle_off">Shuffle: OFF</string>
+    <string name="playlist_prev">Prev</string>
+    <string name="playlist_next">Next</string>
+    <string name="playlist_remove_hint">Tap to play • Long-press to remove</string>
+    <string name="presets_dialog_title">Workspace Presets &amp; Resume</string>
+    <string name="presets_save_current">+ Save Current Workspace</string>
+    <string name="presets_save_dialog_title">Save Workspace Preset</string>
+    <string name="presets_name_hint">Preset name (e.g. Dual Study, Concert 3-Cam)</string>
+    <string name="presets_save_btn">Save</string>
+    <string name="presets_cancel_btn">Cancel</string>
+    <string name="presets_saved_toast">Workspace preset saved</string>
+    <string name="presets_loaded_toast">Preset loaded: %1$s</string>
+    <string name="presets_deleted_toast">Preset deleted</string>
+    <string name="presets_empty">No saved presets yet</string>
+    <string name="presets_need_media">Load at least 1 video before saving a preset</string>
+    <string name="presets_summary_format">%1$s • %2$d video(s)</string>
+    <string name="presets_load_btn">Load</string>
+    <string name="presets_delete_btn">Delete</string>
+    <string name="resume_toggle_label">Auto-resume videos from last position</string>
+    <string name="resume_clear_btn">Clear Saved Positions</string>
+    <string name="resume_cleared_toast">Saved resume positions cleared</string>
+    <string name="export_need_videos">Load at least 1 visible video to export</string>
+    <string name="export_dialog_title">Exporting Offline Collage MP4</string>
+    <string name="export_progress_format">Encoding grid MP4… %1$d%%</string>
+    <string name="export_starting">Preparing offline Media3 export…</string>
+    <string name="export_cancel">Cancel</string>
+    <string name="export_success_toast">Collage MP4 exported successfully</string>
+    <string name="export_failed_toast">Export failed: %1$s</string>
+    <string name="gesture_seek_back" translatable="false">-5s</string>
+    <string name="gesture_seek_fwd" translatable="false">+5s</string>
 </resources>

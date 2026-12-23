@@ -9,6 +9,20 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 ---
 
+## `v0.2.0` — Geniş Izgara, Jestler, Oynatma Listesi, Oturum Kaydı, Arka Plan Sesi ve Kolaj Dışa Aktarma (Yayınlandı)
+- [x] Bölme başına parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma, 90° döndürme ve yatay/dikey ayna çevirme
+- [x] Sürüklenebilir ayırıcılı 6'lı (`2×3` / `3×2`) ve 9'lu (`3×3`) ızgara düzenleri
+- [x] Ana Sustur / Ana Ses Çubuğu (`%0`–`%100`) ve tüm görünür bölmeler için Toplu Hız Eşitleme
+- [x] Çoklu ses izi seçimi ve gerçek zamanlı `±ms` ses senkron gecikmesi (`-2000ms`..`+2000ms`)
+- [x] Kare kare ilerleme (`-1f` / `+1f`), A–B döngüsü, sola/sağa çift dokunma `±5s` jestleri ve Dokunma Kilidi (Touch Lock)
+- [x] Android Paylaş menüsünden doğrudan açma (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` / `ACTION_VIEW`)
+- [x] Otomatik ilerleme, karışık (shuffle) ve kuyruk yönetimiyle bölme başına oynatma listesi
+- [x] Oturum Kayıtları (Workspace Preset) ve video başına Kaldığı Yerden Devam (Resume)
+- [x] İsteğe bağlı Arka Planda / Ekran Kapalı Ses Çalma (`mediaPlayback` ön plan servisi)
+- [x] Jetpack Media3 Transformer (`VideoCompositorSettings`) ile çevrimdışı kolaj MP4 dışa aktarma
+
+---
+
 ## `v0.1.2` — Ses Odaklama, Ses Yükseltici, Toplu Zaman Çubuğu ve Çoklu Kamera Senkronu (Yayınlandı)
 - [x] Tek tık **Ses Odaklama (Audio Solo)** (diğer bölmelerin kayıtlı ses/sessiz durumunu bozmadan yalnızca seçili bölmeyi dinleme ve üst çubuktan tek tıkla çıkma)
 - [x] Özel Media3 `BaseAudioProcessor` ile bölme başına yazılımsal **Ses Yükseltici (`%100`–`%200`)** (`+12 dB` yumuşak sınırlamalı, `%100` ve altında kayıpsız geçiş)
@@ -37,36 +51,13 @@ Aşağıdaki tüm planlanan özellikler GitHub Issues ve Milestones üzerinden �
 
 ---
 
-## Planlanan Özellik Havuzu (`v0.1.x` → `v0.2.0`)
+## Planlanan Özellik Havuzu (`v0.2.x` → `v0.3.0`)
 
 Sonraki sürümlerde eklenecek öncelikler bu listeden seçilip GitHub Milestones ile planlanacaktır.
 
-### Ekran Düzeni ve Görüntü
-- [ ] Bölme başına parmakla yakınlaştırma ve kaydırma (Pinch-to-Zoom & Pan)
-- [ ] Bölme başına 90° döndürme ve yatay/dikey ayna çevirme
-- [ ] Tablet ve yüksek performanslı cihazlar için 6'lı / 9'lu (3×3) ızgara
-
-### Ses Yönetimi
-- [ ] Ana Sustur (Master Mute) ve Ana Ses Çubuğu (Master Volume)
-- [ ] Çoklu ses izi seçimi ve ses senkron gecikmesi (`±ms`)
-
-### Oynatma, Jestler ve Senkronizasyon
-- [ ] Kare kare ilerleme (`-1` / `+1` frame)
-- [ ] A–B aralığı döngüsü (A–B Repeat)
-- [ ] Toplu oynatma hızı eşitleme
-- [ ] Dokunma jestleri (sola/sağa çift dokunma ile sarma) ve Dokunma Kilidi (Touch Lock)
-
-### Dosyalar, Oturumlar ve Kullanım Kolaylığı
-- [ ] Android Paylaş menüsünden doğrudan açma (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
-- [ ] Bölme başına oynatma listesi kuyruğu ve rastgele (shuffle) modu
-- [ ] Ses seviyeleri ve kalınan saniyelerle ızgara oturumu kaydetme / geri yükleme (kalıcı SAF URI izniyle)
-- [ ] Video başına kalınan yerden devam etme
-
-### Altyazı, Araçlar ve Tanılama
+### Araçlar ve Tanılama
 - [ ] Tek bölme veya tüm ızgara için anlık kare görüntüsü (Snapshot) kaydetme
 - [ ] İsteğe bağlı bölme parlaklık / görsel ayar
-- [ ] İsteğe bağlı arka planda ses oynatma anahtarı
-- [ ] İsteğe bağlı çevrimdışı yan-yana MP4 kolaj dışa aktarma (Media3 Transformer)
 - [ ] İsteğe bağlı teknik bilgi katmanı (çözünürlük, FPS, donanım/yazılım kod çözücü göstergesi)
 
 ---

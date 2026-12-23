@@ -2,8 +2,10 @@ package dev.lexix.multigridplay.player
 
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
@@ -14,15 +16,28 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
+import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.ui.PlayerView
 import dev.lexix.multigridplay.R
 import dev.lexix.multigridplay.model.SlotState
 import dev.lexix.multigridplay.model.SubtitleMimeResolver
 import java.util.Locale
+import kotlin.math.roundToLong
 
 data class SubtitleTrackChoice(
+    val label: String,
+    val group: TrackGroup,
+    val trackIndex: Int,
+    val isSelected: Boolean
+)
+
+data class AudioTrackChoice(
     val label: String,
     val group: TrackGroup,
     val trackIndex: Int,
@@ -35,13 +50,17 @@ class SlotPlayerHost(
     var slotIndex: Int,
     private val onPlayingStateChanged: (slotIndex: Int, isPlaying: Boolean) -> Unit,
     private val onPlaybackError: (slotIndex: Int, message: String) -> Unit,
-    private val onTextTracksChanged: (slotIndex: Int, hasAnyTextTracks: Boolean) -> Unit
+    private val onTextTracksChanged: (slotIndex: Int, hasAnyTextTracks: Boolean) -> Unit,
+    private val onMediaEnded: (slotIndex: Int) -> Unit = {}
 ) {
     private var exoPlayer: ExoPlayer? = null
     private var boundView: PlayerView? = null
     private var loadedUriString: String? = null
     private var loadedSubtitleUriString: String? = null
     private val boostProcessor = VolumeBoostAudioProcessor()
+
+    @Volatile
+    private var audioDelayUs: Long = 0L
 
     private val listener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -54,6 +73,7 @@ class SlotPlayerHost(
         override fun onPlaybackStateChanged(playbackState: Int) {
             if (playbackState == Player.STATE_ENDED) {
                 onPlayingStateChanged(slotIndex, false)
+                onMediaEnded(slotIndex)
             }
         }
 
@@ -83,7 +103,11 @@ class SlotPlayerHost(
         playerView.player = exoPlayer
     }
 
-    fun applyState(state: SlotState, outputVolume: Float = state.effectiveVolume) {
+    fun applyState(
+        state: SlotState,
+        outputVolume: Float = state.effectiveVolume,
+        initialResumeMs: Long = 0L
+    ) {
         val uriStr = state.uriString
         if (uriStr.isNullOrBlank()) {
             release()
@@ -95,7 +119,11 @@ class SlotPlayerHost(
         val sameSubtitle = loadedSubtitleUriString == state.externalSubtitleUri
 
         if (!sameVideo || !sameSubtitle) {
-            val resumePositionMs = if (sameVideo) player.currentPosition.coerceAtLeast(0L) else 0L
+            val startPositionMs = if (sameVideo) {
+                player.currentPosition.coerceAtLeast(0L)
+            } else {
+                initialResumeMs.coerceAtLeast(0L)
+            }
             loadedUriString = uriStr
             loadedSubtitleUriString = state.externalSubtitleUri
 
@@ -113,14 +141,19 @@ class SlotPlayerHost(
                 mediaItemBuilder.setSubtitleConfigurations(listOf(subConfig))
             }
 
-            player.setMediaItem(mediaItemBuilder.build(), resumePositionMs)
+            player.setMediaItem(mediaItemBuilder.build(), startPositionMs)
             player.prepare()
         }
+
+        audioDelayUs = state.audioDelayMs * 1_000L
 
         val clampedOutput = outputVolume.coerceIn(0f, SlotState.MAX_VOLUME)
         player.volume = clampedOutput.coerceIn(0f, 1f)
         boostProcessor.setBoostGain(VolumeBoostAudioProcessor.boostGainForVolume(clampedOutput))
-        player.repeatMode = if (state.isLooping) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+
+        // Playlists advance on STATE_ENDED instead of looping a single clip forever.
+        val repeatSingle = state.isLooping && !state.hasPlaylist
+        player.repeatMode = if (repeatSingle) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
 
         if (player.playbackParameters.speed != state.speed) {
             player.playbackParameters = PlaybackParameters(state.speed)
@@ -136,6 +169,7 @@ class SlotPlayerHost(
         }
 
         if (state.isPlaying) {
+            player.setSeekParameters(SeekParameters.DEFAULT)
             if (player.playbackState == Player.STATE_ENDED) {
                 player.seekTo(0L)
             }
@@ -147,6 +181,49 @@ class SlotPlayerHost(
                 player.playWhenReady = false
             }
         }
+    }
+
+    fun getAvailableAudioTracks(): List<AudioTrackChoice> {
+        val player = exoPlayer ?: return emptyList()
+        val results = mutableListOf<AudioTrackChoice>()
+        var trackCounter = 0
+
+        for (group in player.currentTracks.groups) {
+            if (group.type != C.TRACK_TYPE_AUDIO) continue
+            for (trackIdx in 0 until group.length) {
+                trackCounter++
+                val format = group.getTrackFormat(trackIdx)
+                val langDisplay = format.language?.takeIf { it.isNotBlank() && it != C.LANGUAGE_UNDETERMINED }
+                    ?.let { Locale.forLanguageTag(it).displayLanguage }
+                    ?.takeIf { it.isNotBlank() }
+                val rawLabel = format.label?.takeIf { it.isNotBlank() }
+                val channels = if (format.channelCount > 0) "${format.channelCount}ch" else null
+                val parts = listOfNotNull(
+                    rawLabel ?: langDisplay ?: context.getString(R.string.audio_track_fallback, trackCounter),
+                    if (rawLabel != null && langDisplay != null && !rawLabel.contains(langDisplay, ignoreCase = true)) langDisplay else null,
+                    channels
+                )
+                results.add(
+                    AudioTrackChoice(
+                        label = parts.joinToString(" • "),
+                        group = group.mediaTrackGroup,
+                        trackIndex = trackIdx,
+                        isSelected = group.isTrackSelected(trackIdx)
+                    )
+                )
+            }
+        }
+        return results
+    }
+
+    fun selectAudioTrack(choice: AudioTrackChoice) {
+        val player = exoPlayer ?: return
+        player.trackSelectionParameters = player.trackSelectionParameters
+            .buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .addOverride(TrackSelectionOverride(choice.group, listOf(choice.trackIndex)))
+            .build()
     }
 
     fun getAvailableSubtitleTracks(): List<SubtitleTrackChoice> {
@@ -202,6 +279,18 @@ class SlotPlayerHost(
             .build()
     }
 
+    /**
+     * Pauses and steps backward (-1) or forward (+1) by one exact video frame (#20).
+     */
+    fun stepFrame(direction: Int) {
+        val player = exoPlayer ?: return
+        player.playWhenReady = false
+        val stepMs = estimateFrameStepMs(player.videoFormat?.frameRate)
+        val delta = if (direction >= 0) stepMs else -stepMs
+        player.setSeekParameters(SeekParameters.EXACT)
+        seekTo(player.currentPosition + delta)
+    }
+
     fun seekTo(positionMs: Long) {
         val player = exoPlayer ?: return
         val duration = player.duration
@@ -230,6 +319,7 @@ class SlotPlayerHost(
     fun release() {
         loadedUriString = null
         loadedSubtitleUriString = null
+        audioDelayUs = 0L
         boundView?.player = null
         exoPlayer?.let { player ->
             player.removeListener(listener)
@@ -241,7 +331,10 @@ class SlotPlayerHost(
     private fun ensurePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
 
-        // Enable software decoder fallback and attach per-slot VolumeBoostAudioProcessor for 100%–200% boost.
+        // Custom DefaultRenderersFactory providing:
+        // 1) Software decoder fallback for concurrent high-res streams
+        // 2) Per-slot VolumeBoostAudioProcessor (100%–200% boost)
+        // 3) Live ±ms audio-video delay offset via MediaCodecVideoRenderer.render()
         val renderersFactory = object : DefaultRenderersFactory(context) {
             override fun buildAudioSink(
                 context: Context,
@@ -253,6 +346,35 @@ class SlotPlayerHost(
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(arrayOf(boostProcessor))
                     .build()
+            }
+
+            override fun buildVideoRenderers(
+                context: Context,
+                extensionRendererMode: Int,
+                mediaCodecSelector: MediaCodecSelector,
+                enableDecoderFallback: Boolean,
+                eventHandler: Handler,
+                eventListener: VideoRendererEventListener,
+                allowedVideoJoiningTimeMs: Long,
+                out: ArrayList<Renderer>
+            ) {
+                val videoRenderer = object : MediaCodecVideoRenderer(
+                    context,
+                    codecAdapterFactory,
+                    mediaCodecSelector,
+                    allowedVideoJoiningTimeMs,
+                    enableDecoderFallback,
+                    eventHandler,
+                    eventListener,
+                    MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY
+                ) {
+                    override fun render(positionUs: Long, elapsedRealtimeUs: Long) {
+                        val delay = audioDelayUs
+                        val adjustedUs = if (delay == 0L) positionUs else (positionUs + delay).coerceAtLeast(0L)
+                        super.render(adjustedUs, elapsedRealtimeUs)
+                    }
+                }
+                out.add(videoRenderer)
             }
         }.setEnableDecoderFallback(true)
 
@@ -266,7 +388,6 @@ class SlotPlayerHost(
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ false)
             .build()
 
-        // Keep subtitles off until explicitly enabled or loaded by the user per slot.
         created.trackSelectionParameters = created.trackSelectionParameters
             .buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
@@ -276,5 +397,18 @@ class SlotPlayerHost(
         exoPlayer = created
         boundView?.player = created
         return created
+    }
+
+    companion object {
+        private const val DEFAULT_FRAME_STEP_MS: Long = 33L
+        private const val MIN_FRAME_STEP_MS: Long = 16L
+        private const val MAX_FRAME_STEP_MS: Long = 100L
+
+        fun estimateFrameStepMs(frameRate: Float?): Long {
+            if (frameRate == null || frameRate == Format.NO_VALUE.toFloat() || !frameRate.isFinite() || frameRate <= 1f) {
+                return DEFAULT_FRAME_STEP_MS
+            }
+            return (1000.0 / frameRate.toDouble()).roundToLong().coerceIn(MIN_FRAME_STEP_MS, MAX_FRAME_STEP_MS)
+        }
     }
 }

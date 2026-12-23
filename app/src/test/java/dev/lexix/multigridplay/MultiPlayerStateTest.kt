@@ -18,7 +18,7 @@ class MultiPlayerStateTest {
         val state = MultiPlayerState()
         assertEquals(LayoutMode.DUAL_VERTICAL, state.layoutMode)
         assertEquals(listOf(0, 1), state.visibleSlotIndices())
-        assertEquals(listOf(2, 3), state.hiddenSlotIndices())
+        assertEquals((2 until MultiPlayerState.MAX_SLOTS).toList(), state.hiddenSlotIndices())
         assertTrue(state.slots.all { !it.hasMedia && it.isLooping && it.effectiveVolume == 1.0f })
     }
 
@@ -28,7 +28,7 @@ class MultiPlayerStateTest {
         for (i in 0..3) {
             state = state.assignSingle(i, "content://video/$i", "clip_$i.mp4")
         }
-        assertTrue(state.slots.all { it.isPlaying })
+        assertTrue((0..3).all { state.slots[it].isPlaying })
 
         val dual = state.withLayoutMode(LayoutMode.DUAL_VERTICAL)
         assertEquals(listOf(0, 1), dual.visibleSlotIndices())
@@ -185,7 +185,7 @@ class MultiPlayerStateTest {
         )
         assertEquals(LayoutMode.QUAD, fourPicked.layoutMode)
         assertEquals(listOf(0, 1, 2, 3), fourPicked.visibleSlotIndices())
-        assertTrue(fourPicked.slots.all { it.hasMedia && it.isPlaying })
+        assertTrue((0..3).all { fourPicked.slots[it].hasMedia && fourPicked.slots[it].isPlaying })
     }
 
     @Test

@@ -7,6 +7,22 @@ All notable changes to **MultiGridPlay** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-23
+
+### Added
+- **Pinch-to-Zoom & Pan + 90° Rotation & Mirror Flip:** Per-slot `1.0x`–`4.0x` pinch zoom with clamped drag pan, 90° step rotation, horizontal/vertical mirror flip, and one-tap transform reset (`VideoTransformState`).
+- **6-Slot & 9-Slot Grids:** Expanded persistent slot engine from 4 to 9 slots with `SIX_PORTRAIT` (2×3), `SIX_LANDSCAPE` (3×2, auto-adapting on rotation), and `NINE` (3×3), all supporting live draggable split dividers and zero-reload swap.
+- **Master Mute, Master Volume & Global Speed Sync:** Top-bar Master Mute toggle, Master Volume slider (`0%`–`100%`) scaling all slots, and one-tap Global Speed Sync (`0.5x`–`2x`) in the master bar.
+- **Multi-Audio Track Selector & Live `±ms` Audio Sync Delay:** Per-slot audio track picker (`TrackSelectionOverride`) and live `-2000ms`..`+2000ms` audio-video sync offset via custom `MediaCodecVideoRenderer` presentation timing (`AudioTuneDialog`).
+- **Frame-by-Frame Stepping & A–B Segment Loop:** Exact `-1f` / `+1f` frame stepping (`SeekParameters.EXACT`) and 3-state A–B loop repeat per slot.
+- **Double-Tap Seek Gestures & Touch Lock:** Double-tap left/right (`-5s` / `+5s`) with animated HUD feedback, center double-tap play/pause or zoom reset, and a full-screen Touch Lock shield unlocked by hold or double-tap.
+- **Android Share Sheet Integration:** Open 1–9 videos directly from Gallery or file managers via `ACTION_SEND`, `ACTION_SEND_MULTIPLE`, and `ACTION_VIEW`.
+- **Per-Slot Playlist Queue & Shuffle:** Queue multiple videos per slot with automatic advancement, shuffle mode, prev/next navigation, and item removal (`PlaylistDialog`).
+- **Workspace Presets & Auto-Resume:** Persistable SAF URI permissions powering complete session save/load (`WorkspacePresetStore`) and automatic per-video resume timestamps (`PlaybackResumeStore`).
+- **Optional Background / Screen-Off Audio:** Opt-in `mediaPlayback` foreground service (`BackgroundAudioService`) allowing mixed multi-video audio to keep playing when switching apps or turning off the screen.
+- **Offline Grid MP4 Collage Export:** Hardware-encoded offline MP4 grid export using Jetpack Media3 `Transformer`, `Composition`, and `VideoCompositorSettings` saved via Android's document creator (`CollageExporter`).
+- Unit test suite expanded to 28 tests (`MultiPlayerStateTest`, `SyncAndAudioFeaturesTest`, `V020FeaturesTest`).
+
 ## [0.1.2] - 2026-12-23
 
 ### Added

@@ -7,7 +7,11 @@ data class SplitRatios(
     val quadRowRatio: Float = DEFAULT_HALF,
     val quadColRatio: Float = DEFAULT_HALF,
     val tripleFirstRatio: Float = DEFAULT_THIRD,
-    val tripleSecondRatio: Float = DEFAULT_TWO_THIRDS
+    val tripleSecondRatio: Float = DEFAULT_TWO_THIRDS,
+    val gridRowFirstRatio: Float = DEFAULT_THIRD,
+    val gridRowSecondRatio: Float = DEFAULT_TWO_THIRDS,
+    val gridColFirstRatio: Float = DEFAULT_THIRD,
+    val gridColSecondRatio: Float = DEFAULT_TWO_THIRDS
 ) {
     fun withDualRatio(raw: Float): SplitRatios =
         copy(dualRatio = raw.coerceIn(MIN_SPLIT, MAX_SPLIT))
@@ -34,6 +38,26 @@ data class SplitRatios(
         return copy(tripleSecondRatio = raw.coerceIn(minAllowed, MAX_TRIPLE_EDGE))
     }
 
+    fun withGridRowFirstRatio(raw: Float): SplitRatios {
+        val maxAllowed = (gridRowSecondRatio - MIN_TRIPLE_GAP).coerceAtLeast(MIN_TRIPLE_EDGE)
+        return copy(gridRowFirstRatio = raw.coerceIn(MIN_TRIPLE_EDGE, maxAllowed))
+    }
+
+    fun withGridRowSecondRatio(raw: Float): SplitRatios {
+        val minAllowed = (gridRowFirstRatio + MIN_TRIPLE_GAP).coerceAtMost(MAX_TRIPLE_EDGE)
+        return copy(gridRowSecondRatio = raw.coerceIn(minAllowed, MAX_TRIPLE_EDGE))
+    }
+
+    fun withGridColFirstRatio(raw: Float): SplitRatios {
+        val maxAllowed = (gridColSecondRatio - MIN_TRIPLE_GAP).coerceAtLeast(MIN_TRIPLE_EDGE)
+        return copy(gridColFirstRatio = raw.coerceIn(MIN_TRIPLE_EDGE, maxAllowed))
+    }
+
+    fun withGridColSecondRatio(raw: Float): SplitRatios {
+        val minAllowed = (gridColFirstRatio + MIN_TRIPLE_GAP).coerceAtMost(MAX_TRIPLE_EDGE)
+        return copy(gridColSecondRatio = raw.coerceIn(minAllowed, MAX_TRIPLE_EDGE))
+    }
+
     fun resetForMode(mode: LayoutMode): SplitRatios = when (mode) {
         LayoutMode.DUAL_VERTICAL, LayoutMode.DUAL_HORIZONTAL ->
             copy(dualRatio = DEFAULT_HALF)
@@ -44,6 +68,17 @@ data class SplitRatios(
             copy(focusMainRatio = DEFAULT_FOCUS_MAIN, focusSubRatio = DEFAULT_HALF)
         LayoutMode.QUAD ->
             copy(quadRowRatio = DEFAULT_HALF, quadColRatio = DEFAULT_HALF)
+        LayoutMode.SIX_PORTRAIT ->
+            copy(quadColRatio = DEFAULT_HALF, gridRowFirstRatio = DEFAULT_THIRD, gridRowSecondRatio = DEFAULT_TWO_THIRDS)
+        LayoutMode.SIX_LANDSCAPE ->
+            copy(quadRowRatio = DEFAULT_HALF, gridColFirstRatio = DEFAULT_THIRD, gridColSecondRatio = DEFAULT_TWO_THIRDS)
+        LayoutMode.NINE ->
+            copy(
+                gridRowFirstRatio = DEFAULT_THIRD,
+                gridRowSecondRatio = DEFAULT_TWO_THIRDS,
+                gridColFirstRatio = DEFAULT_THIRD,
+                gridColSecondRatio = DEFAULT_TWO_THIRDS
+            )
         LayoutMode.SINGLE -> this
     }
 

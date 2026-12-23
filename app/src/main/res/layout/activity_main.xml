@@ -69,10 +69,34 @@
                     android:id="@+id/btnLayout4"
                     android:layout_width="36dp"
                     android:layout_height="32dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_pill_inactive"
                     android:gravity="center"
                     android:text="@string/layout_4"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnLayout6"
+                    android:layout_width="36dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:gravity="center"
+                    android:text="@string/layout_6"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnLayout9"
+                    android:layout_width="36dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:gravity="center"
+                    android:text="@string/layout_9"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -196,6 +220,18 @@
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_replay" />
 
+                <!-- Master Mute (#14) -->
+                <ImageButton
+                    android:id="@+id/btnMasterMute"
+                    android:layout_width="34dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:contentDescription="@string/master_mute_desc"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_volume_on" />
+
                 <!-- Toggle Master Seek & Jump Bar (#18) -->
                 <ImageButton
                     android:id="@+id/btnMasterSeek"
@@ -213,12 +249,60 @@
                     android:id="@+id/btnSyncLock"
                     android:layout_width="34dp"
                     android:layout_height="32dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="5dp"
                     android:background="@drawable/bg_pill_inactive"
                     android:contentDescription="@string/sync_lock_desc"
                     android:padding="6dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_sync_lock" />
+
+                <!-- Workspace Presets & Resume (#27, #28) -->
+                <ImageButton
+                    android:id="@+id/btnPresets"
+                    android:layout_width="34dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:contentDescription="@string/presets_desc"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_presets" />
+
+                <!-- Touch Lock (#23) -->
+                <ImageButton
+                    android:id="@+id/btnTouchLock"
+                    android:layout_width="34dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:contentDescription="@string/touch_lock_desc"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_lock" />
+
+                <!-- Background / Screen-Off Audio (#32) -->
+                <ImageButton
+                    android:id="@+id/btnBgAudio"
+                    android:layout_width="34dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="5dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:contentDescription="@string/bg_audio_desc"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_bg_audio" />
+
+                <!-- Offline MP4 Collage Export (#33) -->
+                <ImageButton
+                    android:id="@+id/btnExportCollage"
+                    android:layout_width="34dp"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_pill_inactive"
+                    android:contentDescription="@string/export_desc"
+                    android:padding="6dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_export" />
 
                 <!-- Fullscreen / Immersive -->
                 <ImageButton
@@ -349,6 +433,56 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@id/guideVPrimary"
                 app:layout_constraintTop_toBottomOf="@id/guideHPrimary" />
+
+            <dev.lexix.multigridplay.ui.VideoSlotView
+                android:id="@+id/slot4"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <dev.lexix.multigridplay.ui.VideoSlotView
+                android:id="@+id/slot5"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <dev.lexix.multigridplay.ui.VideoSlotView
+                android:id="@+id/slot6"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <dev.lexix.multigridplay.ui.VideoSlotView
+                android:id="@+id/slot7"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <dev.lexix.multigridplay.ui.VideoSlotView
+                android:id="@+id/slot8"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
             <!-- Draggable split divider handles (22dp touch strip with crisp 3dp visual pill) -->
             <FrameLayout
@@ -538,13 +672,29 @@
                         android:id="@+id/btnJumpFwd10"
                         android:layout_width="wrap_content"
                         android:layout_height="28dp"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_pill_inactive"
                         android:gravity="center"
                         android:minWidth="44dp"
                         android:paddingStart="8dp"
                         android:paddingEnd="8dp"
                         android:text="@string/jump_fwd_10"
+                        android:textColor="@color/text_primary"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <!-- Global Speed Sync (#22) -->
+                    <TextView
+                        android:id="@+id/btnGlobalSpeed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="28dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_pill_inactive"
+                        android:contentDescription="@string/global_speed_desc"
+                        android:gravity="center"
+                        android:minWidth="38dp"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:textColor="@color/text_primary"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -598,6 +748,48 @@
                         android:visibility="gone" />
                 </LinearLayout>
             </HorizontalScrollView>
+
+            <!-- Master Volume & Master Mute Row (#14) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="30dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp">
+
+                <ImageButton
+                    android:id="@+id/btnMasterBarMute"
+                    android:layout_width="26dp"
+                    android:layout_height="26dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/master_mute_desc"
+                    android:padding="4dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_volume_on" />
+
+                <SeekBar
+                    android:id="@+id/seekMasterVolume"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="100"
+                    android:progress="100"
+                    android:progressTint="@color/text_primary"
+                    android:thumbTint="@color/text_primary" />
+
+                <TextView
+                    android:id="@+id/txtMasterVolumePercent"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:minWidth="34dp"
+                    android:gravity="end"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>
@@ -636,5 +828,45 @@
         android:textSize="12sp"
         android:textStyle="bold"
         android:visibility="gone" />
+
+    <!-- Full-screen Touch Lock Shield (#23) -->
+    <FrameLayout
+        android:id="@+id/touchLockOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clickable="true"
+        android:elevation="12dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/btnUnlockTouch"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_gravity="bottom|end"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="28dp"
+            android:background="@drawable/bg_overlay_btn"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@string/touch_lock_desc"
+                android:src="@drawable/ic_lock" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/touch_unlock_hint"
+                android:textColor="@color/text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </FrameLayout>
 
 </FrameLayout>

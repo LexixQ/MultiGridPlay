@@ -8,7 +8,7 @@
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg)](https://developer.android.com/)
 [![Tamamen Çevrimdışı](https://img.shields.io/badge/A%C4%9F-100%25%20%C3%87evrimd%C4%B1%C5%9F%C4%B1-22C55E.svg)](#gizlilik-ve-mimari)
 
-**Android'de 1, 2, 3 veya 4 yerel videoyu sesleri aynı anda karışarak oynatın — tamamen çevrimdışı, reklamsız ve açık kaynak.**
+**Android'de 1, 2, 3, 4, 6 veya 9 yerel videoyu sesleri aynı anda karışarak oynatın — tamamen çevrimdışı, reklamsız ve açık kaynak.**
 
 Yerleşik çoklu ses (Multi Sound) özelliği sunmayan Android cihazlar (örneğin **Nothing OS**, Google Pixel ve stok AOSP tabanlı ROM'lar) için geliştirilmiştir; Android 8.0'dan Android 15 ve üzerine kadar sorunsuz çalışır.
 
@@ -44,29 +44,30 @@ Stok Android ve Nothing OS'ta ikinci bir video başlatıldığında Android'in *
 
 ---
 
-## Özellikler (`v0.1.2`)
+## Özellikler (`v0.2.0`)
 
-- **Esnek ve Asimetrik Bölme Düzenleri (`1` / `2` / `3` / `4`):**
+- **Esnek, Asimetrik ve Geniş Izgara Düzenleri (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Tek tam ekran bölme
   - `2` — İkili bölme (üst-alt veya yan-yana)
   - `3` — Üçlü eşit bölme **veya** asimetrik **1 büyük + 2 küçük** odaklı düzen
   - `4` — 2×2 dörtlü ızgara **veya** asimetrik **1 büyük + 3 küçük** odaklı düzen
-  - Dikey/yatay döndürmeye otomatik uyum ve tek tık düzen stili geçişi.
-- **Sürüklenebilir Bölme Ayırıcıları:** Herhangi bir bölme tutamacını parmağınızla sürükleyerek canlı oran ayarlayın (ör. `%70 / %30`); çift dokunarak varsayılan orana sıfırlayın.
-- **Kesintisiz Bölme Yer Değiştirme (Swap):** Üst kontroldeki `⇄` tuşuna basıp veya bir bölmeye uzun basıp hedef bölmeye dokunarak videoları duraklatmadan ve baştan başlatmadan anında takas edin.
-- **Kesintisiz Düzen ve Ekran Döndürme:** Dört bölme aynı `ConstraintLayout` (`TextureView` tabanlı `PlayerView`) içinde kalıcı durur; düzen değiştirirken veya telefonu çevirirken videolar yeniden yüklenip kesilmez.
-- **Bölme Başına Bağımsız Kontroller (videoya dokunarak aç/kapat):**
-  - Oynat / Duraklat ve zaman çubuğu
-  - Bağımsız ses sürgüsü (`%0`–`%200`, bölme başına `+12 dB`'ye kadar yumuşak sınırlamalı yazılımsal **Ses Yükseltici**) ve eski ses seviyesini hatırlayan Sessiz (Mute) tuşu
-  - **Tek tık Ses Odaklama (Audio Solo `🎧`):** yalnızca seçili bölmenin sesini dinleyip diğerlerini susturma, tekrar dokununca tüm bölmelerin eski ses seviyelerine dönme
-  - **Bölme başına altyazı (`CC`):** gömülü altyazı izlerini seçme veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyalarını kaldığı saniyeyi kaybetmeden yükleme
-  - Döngü (Loop) tuşu (kesintisiz oynatma için varsayılan açık)
-  - Oynatma hızı (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
-  - En-boy modu (`Sığdır` / `Doldur`)
-  - Bölme yer değiştirme (`⇄`), tek ekrana büyütme (Solo), değiştirme veya kapatma
-- **Üst Kontrol Çubuğu ve Toplu Zaman Çubuğu (Master Seek):** Çoklu video seçici (2, 3 veya 4 video seçildiğinde düzeni otomatik genişletir), Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), açılır/kapanır **Toplu Zaman Çubuğu** ile senkron `±5 sn` / `±10 sn` zıplama, **Çoklu Kamera Ofset Kilidi** (farklı anlarda başlayan çekimleri canlı ofsetle kilitleme, `±0.2 sn` / `±1 sn` ince ayar ve birlikte sarma/oynatma), Tam Ekran (Immersive) modu ve uygulama içi gizlilik özeti.
-- **Kod Çözücü Yedeği:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` sayesinde eşzamanlı yüksek çözünürlüklü videolarda donanım kod çözücü limiti dolsa bile otomatik yazılım kod çözücüye geçer.
-- **Otomatik Dil Desteği:** Telefon diline göre İngilizce (varsayılan) ve Türkçe (`tr`).
+  - `6` — 2×3 dikey / 3×2 yatay ızgara (ekran döndürmeye otomatik uyumlu)
+  - `9` — Tablet ve güçlü cihazlar için 3×3 dokuzlu ızgara
+  - 2, 3, 4, 6 ve 9'lu tüm düzenlerde canlı **sürüklenebilir bölme ayırıcıları** (çift dokunmayla sıfırlama) ve **kesintisiz bölme takası** (`⇄` veya uzun basma) çalışır.
+- **Bölme Başına Bağımsız Görüntü, Ses ve Oynatma Listesi Kontrolleri (videoya dokunarak aç/kapat):**
+  - Oynat / Duraklat, zaman çubuğu, **kare kare ilerleme** (`-1f` / `+1f`) ve **A–B aralığı döngüsü**
+  - **Çift dokunma jestleri** (sol `-5s` / sağ `+5s` / orta oynat-duraklat veya yakınlaştırma sıfırlama), **parmakla yakınlaştırma (`1x`–`4x`) ve kaydırma**, **90° döndürme** ve **yatay/dikey ayna çevirme**
+  - Bağımsız ses sürgüsü (`%0`–`%200`, bölme başına `+12 dB`'ye kadar yumuşak sınırlamalı yazılımsal **Ses Yükseltici**), eski sesi hatırlayan Sessiz tuşu, **tek tık Ses Odaklama (`🎧`)**, **çoklu ses izi seçimi** ve **canlı `±ms` ses senkron gecikmesi** (`-2000ms`..`+2000ms`)
+  - **Bölme başına oynatma listesi** (otomatik sonraki video, karışık/shuffle, önceki/sonraki ve kuyruk yönetimi)
+  - **Bölme başına altyazı (`CC`):** gömülü izler veya harici `.srt`, `.ass`, `.ssa`, `.vtt`, `.ttml` dosyaları
+  - Döngü tuşu, oynatma hızı (`0.5x`–`2x`), Sığdır/Doldur, Solo tam ekran, değiştir ve kapat
+- **Üst Kontrol Çubuğu ve Toplu Çubuk:**
+  - Çoklu video seçici ve **Android Paylaş menüsünden doğrudan açma** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
+  - Hepsini Oynat, Hepsini Duraklat, Hepsini Başa Sar (`00:00`), **Ana Sustur ve Ana Ses Çubuğu (`%0`–`%100`)**, **Toplu Hız Eşitleme**
+  - Açılır/kapanır **Toplu Zaman Çubuğu** (`±5 sn` / `±10 sn` senkron zıplama) ve **Çoklu Kamera Ofset Kilidi** (`±0.2 sn` / `±1 sn` canlı ince ayar ve kilitli oynatma)
+  - **Oturum Kayıtları (Workspace Preset) ve Kaldığı Yerden Devam:** tüm çoklu bölme oturumunu (düzen, oranlar, listeler, sesler, dönüşümler, ofsetler, kalınan saniyeler) tek tıkla kaydet/yükle ve videoları kaldığı yerden devam ettir
+  - **Dokunma Kilidi (Touch Lock)**, isteğe bağlı **Arka Planda / Ekran Kapalı Ses Çalma**, **çevrimdışı kolaj MP4 dışa aktarma** (Media3 Transformer) ve Tam Ekran (Immersive) modu
+- **Kod Çözücü Yedeği ve Dil Desteği:** Donanımdan yazılıma otomatik kod çözücü geçişi ve telefon diline göre İngilizce / Türkçe (`tr`).
 
 ---
 
@@ -82,11 +83,13 @@ MultiGridPlay en az izin ve **tamamen çevrimdışı** tasarım ilkesiyle geliş
 `aapt2 dump permissions` beklenen çıktısı:
 ```text
 package: dev.lexix.multigridplay
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 permission: dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
-*(Not: `ACCESS_NETWORK_STATE`, AndroidX Media3'ün bant genişliği izleyicisi tarafından eklenir ve `INTERNET` izni olmadan soket açamaz veya veri gönderemez; `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ise AndroidX'in dahili imza-düzeyi yerel yayın iznidir.)*
+*(Not: `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` yalnızca Arka Plan Sesi seçeneğini kendiniz açtığınızda kullanılır; `ACCESS_NETWORK_STATE`, AndroidX Media3'ün bant genişliği izleyicisi tarafından eklenir ve `INTERNET` izni olmadan soket açamaz veya veri gönderemez; `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` ise AndroidX'in dahili imza-düzeyi yerel yayın iznidir.)*
 
 ---
 

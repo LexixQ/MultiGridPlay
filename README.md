@@ -8,7 +8,7 @@
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-3DDC84.svg)](https://developer.android.com/)
 [![Offline Only](https://img.shields.io/badge/Network-100%25%20Offline-22C55E.svg)](#privacy--architecture)
 
-**Play 1, 2, 3, or 4 local videos simultaneously on Android with mixed audio — completely offline, ad-free, and open source.**
+**Play 1, 2, 3, 4, 6, or 9 local videos simultaneously on Android with mixed audio — completely offline, ad-free, and open source.**
 
 Designed for Android devices without a built-in multi-sound feature (such as **Nothing OS**, Google Pixel, and AOSP-based ROMs) and compatible with Android 8.0 through Android 15+.
 
@@ -44,29 +44,30 @@ On stock Android and Nothing OS, starting a second video triggers Android's **Au
 
 ---
 
-## Features (`v0.1.2`)
+## Features (`v0.2.0`)
 
-- **Flexible & Asymmetric Layouts (`1` / `2` / `3` / `4`):**
+- **Flexible, Asymmetric & Large Grid Layouts (`1` / `2` / `3` / `4` / `6` / `9`):**
   - `1` — Single fullscreen slot
   - `2` — Dual split (top/bottom or side-by-side)
   - `3` — Triple equal split **or** asymmetric **1 large + 2 small** focus layout
   - `4` — 2×2 quad grid **or** asymmetric **1 large + 3 small** focus layout
-  - Auto-adapts on portrait/landscape rotation, with one-tap layout style cycling.
-- **Draggable Split Dividers:** Drag any split handle in real time to customize pane ratios (e.g. `70/30`), and double-tap a handle to reset to default proportions.
-- **Zero-Reload Slot Swap:** Tap `⇄` in any slot's top bar or long-press any slot, then tap another slot to swap positions instantly without pausing or restarting playback.
-- **Seamless Layout & Rotation Changes:** All 4 slots stay mounted in a single `ConstraintLayout` (`TextureView`-backed `PlayerView`), so switching layouts or rotating the phone never reloads or interrupts active playback.
-- **Independent Per-Slot Controls (tap any video to toggle):**
-  - Play / Pause and timeline seekbar
-  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited) and Mute toggle with volume memory
-  - **One-tap Audio Solo (`🎧`):** listen exclusively to one slot while silencing others, then toggle back to restore every slot's exact previous volume
-  - **Per-slot subtitles (`CC`):** select embedded subtitle tracks or load external `.srt`, `.ass`, `.ssa`, `.vtt`, or `.ttml` files independently without resetting playback position
-  - Loop toggle (enabled by default for continuous playback)
-  - Playback speed (`0.5x`, `1x`, `1.25x`, `1.5x`, `2x`)
-  - Aspect mode toggle (`Fit` / `Crop Fill`)
-  - Swap slot position (`⇄`), Solo maximize, replace, or clear video
-- **Global Top Bar & Master Seek Bar:** Multi-video picker (automatically expands layout when selecting 2, 3, or 4 clips), Play All, Pause All, Restart All (`00:00`), toggleable **Master Seek Bar** with synchronized scrubbing and `±5s` / `±10s` jumps, **Multi-Cam Reference Offset Lock** (capture live time offsets between cameras, fine-tune in `±0.2s` / `±1s` steps, and seek/play/restart in lockstep), Immersive Fullscreen mode, and an in-app privacy summary.
-- **Decoder Fallback:** `DefaultRenderersFactory.setEnableDecoderFallback(true)` falls back to software decoding automatically if concurrent high-resolution streams exceed device hardware codec limits.
-- **Automatic Localization:** English (default) and Turkish (`tr`) based on system language.
+  - `6` — 2×3 portrait / 3×2 landscape grid (auto-adapting on rotation)
+  - `9` — 3×3 grid for tablets and high-end devices
+  - All 2-, 3-, 4-, 6-, and 9-slot layouts support live **draggable split dividers** with double-tap reset and **zero-reload slot swap** (`⇄` or long-press).
+- **Independent Per-Slot Video, Audio & Playlist Controls (tap any video to toggle):**
+  - Play / Pause, timeline seekbar, **frame-by-frame stepping** (`-1f` / `+1f`), and **A–B segment loop**
+  - **Double-tap gestures** (`-5s` left / `+5s` right / center play-pause or zoom reset), **pinch-to-zoom (`1x`–`4x`) & drag pan**, **90° rotation**, and **horizontal/vertical mirror flip**
+  - Independent volume slider (`0%`–`200%` with per-slot software **Volume Boost** up to `+12 dB` soft-limited), Mute with volume memory, **one-tap Audio Solo (`🎧`)**, **multi-audio track selector**, and **live `±ms` audio sync delay** (`-2000ms` to `+2000ms`)
+  - **Per-slot playlist queue** with auto-advance, shuffle, prev/next, and item management
+  - **Per-slot subtitles (`CC`):** embedded tracks or external `.srt`, `.ass`, `.ssa`, `.vtt`, and `.ttml` files without resetting position
+  - Loop toggle, playback speed (`0.5x`–`2x`), Fit/Fill aspect mode, Solo maximize, replace, and close
+- **Global Top Bar & Master Bar:**
+  - Multi-video picker & **Android Share Sheet integration** (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
+  - Play All, Pause All, Restart All (`00:00`), **Master Mute & Master Volume (`0%`–`100%`)**, and **Global Speed Sync**
+  - Toggleable **Master Seek Bar** (`±5s` / `±10s` synchronized jumps & scrubbing) and **Multi-Cam Reference Offset Lock** (`±0.2s` / `±1s` live fine-tuning and lockstep playback)
+  - **Workspace Presets & Auto-Resume:** save and restore complete multi-slot sessions (layout, ratios, playlists, volumes, transforms, sync offsets, timestamps) and automatically resume videos from their last position
+  - **Touch Lock** (child/pocket touch shield), **optional Background / Screen-Off Audio** (`mediaPlayback` foreground service), **offline MP4 collage export** (via Media3 Transformer), and Immersive Fullscreen mode
+- **Decoder Fallback & Localization:** Automatic HW→SW codec fallback (`DefaultRenderersFactory.setEnableDecoderFallback(true)`) and automatic English / Turkish (`tr`) localization.
 
 ---
 
@@ -82,11 +83,13 @@ MultiGridPlay is built to be **offline-first** and minimal by design:
 Expected output of `aapt2 dump permissions`:
 ```text
 package: dev.lexix.multigridplay
+uses-permission: name='android.permission.FOREGROUND_SERVICE'
+uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 permission: dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission: name='dev.lexix.multigridplay.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
-*(Note: `ACCESS_NETWORK_STATE` is merged by AndroidX Media3's bandwidth observer and cannot open sockets or transmit data without `INTERNET`; `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is AndroidX's internal signature-level local broadcast permission.)*
+*(Note: `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` are used solely when you explicitly toggle Background Audio on; `ACCESS_NETWORK_STATE` is merged by AndroidX Media3's bandwidth observer and cannot open sockets or transmit data without `INTERNET`; `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` is AndroidX's internal signature-level local broadcast permission.)*
 
 ---
 

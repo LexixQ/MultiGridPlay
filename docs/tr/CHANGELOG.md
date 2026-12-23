@@ -7,6 +7,22 @@
 
 Biçim [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) standardını izler ve proje [Semantik Sürümleme (SemVer)](https://semver.org/lang/tr/) uygular.
 
+## [0.2.0] - 2026-12-23
+
+### Eklenenler
+- **Parmakla Yakınlaştırma/Kaydırma + 90° Döndürme ve Ayna:** Bölme başına `1.0x`–`4.0x` parmakla yakınlaştırma, sınırlı sürükleme, 90° döndürme, yatay/dikey ayna çevirme ve tek tık sıfırlama (`VideoTransformState`).
+- **6'lı ve 9'lu Izgara Düzenleri:** Kalıcı bölme motoru 9 bölmeye genişletildi; ekran döndürmeye otomatik uyumlu `6` (`2×3` / `3×2`) ve `9` (`3×3`) düzenleri sürüklenebilir ayırıcılar ve kesintisiz takasla eklendi.
+- **Ana Sustur, Ana Ses Çubuğu ve Toplu Hız Eşitleme:** Üst çubukta Ana Sustur, toplu çubukta `%0`–`%100` Ana Ses sürgüsü ve tüm görünür bölmeleri tek tıkla eşitleyen Toplu Hız tuşu.
+- **Çoklu Ses İzi Seçimi ve Canlı `±ms` Ses Gecikmesi:** Bölme başına ses izi seçici (`TrackSelectionOverride`) ve özel `MediaCodecVideoRenderer` zamanlama ofsetiyle canlı `-2000ms`..`+2000ms` ses senkron ayarı (`AudioTuneDialog`).
+- **Kare Kare İlerleme ve A–B Döngüsü:** Hassas `-1f` / `+1f` kare adımlama (`SeekParameters.EXACT`) ve bölme başına 3 durumlu A–B aralığı tekrarı.
+- **Çift Dokunma Jestleri ve Dokunma Kilidi:** Videonun soluna/sağına çift dokunarak `±5s` sarma (canlı göstergeyle), ortaya çift dokunarak oynat/duraklat veya yakınlaştırma sıfırlama ve basılı tutarak/çift dokunarak açılan tam ekran Dokunma Kilidi.
+- **Android Paylaş Menüsü Entegrasyonu:** Galeri ve dosya yöneticilerinden `ACTION_SEND`, `ACTION_SEND_MULTIPLE` ve `ACTION_VIEW` ile 1–9 videoyu doğrudan açma.
+- **Bölme Başına Oynatma Listesi ve Karışık (Shuffle):** Her bölmeye birden fazla video kuyruklama, otomatik sıradaki videoya geçme, karışık mod ve kuyruk düzenleme (`PlaylistDialog`).
+- **Oturum Kayıtları (Preset) ve Kaldığı Yerden Devam (Resume):** Kalıcı SAF URI izinleriyle tüm oturumu (düzen, oranlar, listeler, sesler, dönüşümler, ofsetler, saniyeler) kaydetme/yükleme (`WorkspacePresetStore`) ve video başına kaldığı saniyeden devam etme (`PlaybackResumeStore`).
+- **İsteğe Bağlı Arka Planda / Ekran Kapalı Ses Çalma:** Açıldığında uygulama arka plandayken veya ekran kapalıyken çoklu ses oynatımını sürdüren `mediaPlayback` ön plan servisi (`BackgroundAudioService`).
+- **Çevrimdışı Kolaj MP4 Dışa Aktarma:** Jetpack Media3 `Transformer` ve `VideoCompositorSettings` ile izlenen ızgarayı donanım kodlayıcıyla tek MP4 dosyasına birleştirip SAF üzerinden kaydetme (`CollageExporter`).
+- Birim test paketi 28 teste çıkarıldı (`MultiPlayerStateTest`, `SyncAndAudioFeaturesTest`, `V020FeaturesTest`).
+
 ## [0.1.2] - 2026-12-23
 
 ### Eklenenler

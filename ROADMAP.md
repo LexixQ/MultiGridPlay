@@ -9,6 +9,20 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
+## `v0.2.0` — Pro Grid, Gestures, Playlists, Presets, Background Audio & Collage Export (Shipped)
+- [x] Per-slot pinch-to-zoom (`1x`–`4x`) & drag pan, 90° rotation, and horizontal/vertical mirror flip
+- [x] 6-slot (`2×3` / `3×2`) and 9-slot (`3×3`) grid layouts with draggable dividers
+- [x] Master Mute & Master Volume (`0%`–`100%`) plus Global Speed Sync across all visible slots
+- [x] Multi-audio track selector and real-time `±ms` audio sync delay (`-2000ms` to `+2000ms`)
+- [x] Frame-by-frame stepping (`-1f` / `+1f`), A–B segment loop, double-tap `±5s` gestures, and Touch Lock
+- [x] Android Share Sheet integration (`ACTION_SEND` / `ACTION_SEND_MULTIPLE` / `ACTION_VIEW`)
+- [x] Per-slot playlist queues with auto-advance, shuffle, prev/next, and item management
+- [x] Workspace Presets (full session save/restore) and automatic per-video Resume position
+- [x] Optional Background / Screen-Off Audio playback (`mediaPlayback` foreground service)
+- [x] Offline grid MP4 collage export powered by Jetpack Media3 Transformer (`VideoCompositorSettings`)
+
+---
+
 ## `v0.1.2` — Audio Solo, Volume Boost, Master Seek & Multi-Cam Sync (Shipped)
 - [x] One-tap **Audio Solo** per slot (silence other slots without losing their saved volume/mute state, plus 1-tap release pill in the top bar)
 - [x] Per-slot software **Volume Boost (`100%`–`200%`)** via custom Media3 `BaseAudioProcessor` (`+12 dB` soft-knee limiter, bit-exact pass-through at `<= 100%`)
@@ -37,36 +51,13 @@ Planned items below are tracked transparently through GitHub Issues and Mileston
 
 ---
 
-## Planned Backlog (`v0.1.x` → `v0.2.0`)
+## Planned Backlog (`v0.2.x` → `v0.3.0`)
 
 Priorities for upcoming releases are selected from this backlog and scheduled via GitHub Milestones.
 
-### Layout & Canvas
-- [ ] Per-slot pinch-to-zoom and pan
-- [ ] Per-slot 90° rotation and horizontal/vertical mirror flip
-- [ ] 6-slot / 9-slot (3×3) grid for tablets and high-end devices
-
-### Audio Controls
-- [ ] Master Mute and Master Volume control
-- [ ] Audio track selector (multi-audio containers) and audio delay offset (`±ms`)
-
-### Playback, Gestures & Synchronization
-- [ ] Frame-by-frame stepping (`-1` / `+1` frame)
-- [ ] A–B segment loop repeat
-- [ ] Global playback speed sync
-- [ ] Touch gestures (double-tap left/right to seek) and Touch Lock
-
-### Files, Sessions & Usability
-- [ ] Open directly from the Android Share sheet (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`)
-- [ ] Per-slot playlist queue and shuffle mode
-- [ ] Save and restore grid presets with volume and timestamps (via persistable SAF URIs)
-- [ ] Resume last playback position per video
-
-### Subtitles, Tools & Diagnostics
+### Tools & Diagnostics
 - [ ] Single-slot or full-grid frame snapshot export
 - [ ] Optional per-slot brightness and visual adjustments
-- [ ] Optional background audio playback toggle
-- [ ] Optional offline side-by-side MP4 collage export (Media3 Transformer)
 - [ ] Optional technical stats overlay (resolution, FPS, HW/SW decoder indicator)
 
 ---
